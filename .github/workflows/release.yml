@@ -1,8 +1,8 @@
 name: Release
 
 # Run by hand with a tag name (e.g. v0.2.0), it builds the branch it is started on and leaves everything in a
-# draft release: torchio.exe in a 7z, the per-user installer, and the AppImage with the .zsync file that lets Gear
-# Lever and AppImageUpdate find the next release. The draft is published by hand, after trying the files, and the
+# draft release: torchio.exe in a 7z, the per-user installer, the AppImage with the .zsync file that lets Gear
+# Lever and AppImageUpdate find the next release, and Torchio.app in a zip for Apple Silicon. The draft is published by hand, after trying the files, and the
 # tag is made on the built commit then. No tag trigger: publishing would start a second build that rewrites the
 # files just published. The notes come from .github/release-notes.md.
 on:
@@ -76,8 +76,27 @@ jobs:
           name: linux
           path: dist/*
 
+  macos:
+    runs-on: macos-latest
+    env:
+      SYSTEM_DEPS_DAV1D_BUILD_INTERNAL: always
+      SYSTEM_DEPS_DAV1D_LINK: static
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install build tools
+        run: brew install meson ninja
+      - name: Build
+        run: cargo build --release --locked -p torchio
+      - name: Pack the app
+        run: packaging/macos/build-app.sh "${TAG#v}" target/release/torchio dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/*
+
   draft:
-    needs: [windows, linux]
+    needs: [windows, linux, macos]
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}

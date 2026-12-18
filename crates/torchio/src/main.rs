@@ -13,10 +13,19 @@ fn main() -> eframe::Result {
     // Files and folders given on the command line, as when the system opens them with this program.
     let open: Vec<std::path::PathBuf> = std::env::args_os().skip(1).map(Into::into).collect();
     let mut viewport = eframe::egui::ViewportBuilder::default()
-        .with_decorations(false)
         .with_app_id("torchio")
         .with_inner_size(START_SIZE)
         .with_min_inner_size(MIN_SIZE);
+    // On macOS the window keeps the system's frame, its buttons, resizing and full screen included, with the title
+    // bar made see-through: Torchio's dark bar shows under the buttons. Elsewhere Torchio draws the whole frame.
+    viewport = if cfg!(target_os = "macos") {
+        viewport
+            .with_fullsize_content_view(true)
+            .with_titlebar_shown(false)
+            .with_title_shown(false)
+    } else {
+        viewport.with_decorations(false)
+    };
     if let Ok(img) = image::load_from_memory_with_format(
         include_bytes!("../assets/icon-128.png"),
         image::ImageFormat::Png,

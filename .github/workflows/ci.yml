@@ -1,7 +1,7 @@
 name: CI
 
-# Every push to main builds torchio.exe and the AppImage the way a release does and runs the tests. Both are kept for
-# a week as artifacts, to try them before a release is made.
+# Every push to main builds torchio.exe, the AppImage and the Mac app the way a release does and runs the tests. All
+# three are kept for a week as artifacts, to try them before a release is made.
 on:
   push:
     branches: [master]
@@ -53,3 +53,46 @@ jobs:
           name: torchio-windows-x64
           path: target/release/torchio.exe
           retention-days: 7
+
+  # Apple Silicon. dav1d is built from its own sources and linked in, as on Linux; Meson and Ninja come from Homebrew.
+  # The app is packed and started, and a screenshot of its window is kept with the zip for a week.
+  macos:
+    runs-on: macos-latest
+    env:
+      SYSTEM_DEPS_DAV1D_BUILD_INTERNAL: always
+      SYSTEM_DEPS_DAV1D_LINK: static
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install build tools
+        run: brew install meson ninja
+      - name: Test
+        run: cargo test --locked -p torchio -p cbz-tools-optimizer-core -p cbz-tools-optimizer-cli
+      - name: Build
+        run: cargo build --release --locked -p torchio
+      - name: Pack the app
+        run: packaging/macos/build-app.sh "0.0.0-ci" target/release/torchio dist
+      - name: Start it
+        # The program is still running after 15 seconds if its window came up.
+        run: |
+          ditto -x -k dist/torchio-0.0.0-ci-macos-arm64.zip "$RUNNER_TEMP/app"
+          codesign --verify --deep --strict "$RUNNER_TEMP/app/Torchio.app"
+          "$RUNNER_TEMP/app/Torchio.app/Contents/MacOS/torchio" &
+          pid=$!
+          sleep 15
+          screencapture -x "$RUNNER_TEMP/window.png" || true
+          kill -0 "$pid"
+          kill "$pid"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: torchio-macos-arm64
+          path: dist/*.zip
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos-screenshot
+          path: ${{ runner.temp }}/window.png
+          retention-days: 7
+          if-no-files-found: ignore

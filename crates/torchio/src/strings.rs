@@ -11,9 +11,15 @@ pub const CLOSE_WINDOW: &str = "Close";
 pub const FILES: &str = "Files";
 pub const ADD_FILES: &str = "Add Files…";
 pub const ADD_FOLDER: &str = "Add Folder…";
+#[cfg(not(target_os = "macos"))]
 pub const ADD_FILES_TIP: &str = "ZIP, CBZ, RAR, CBR or EPUB (Ctrl+O)";
+#[cfg(target_os = "macos")]
+pub const ADD_FILES_TIP: &str = "ZIP, CBZ, RAR, CBR or EPUB (\u{2318}O)";
+#[cfg(not(target_os = "macos"))]
 pub const ADD_FOLDER_TIP: &str =
     "Every comic archive in a folder and its subfolders (Ctrl+Shift+O)";
+#[cfg(target_os = "macos")]
+pub const ADD_FOLDER_TIP: &str = "Every comic archive in a folder and its subfolders (\u{21e7}\u{2318}O)";
 pub const CLEAR_FINISHED: &str = "Clear Finished";
 pub const REMOVE: &str = "Remove from the list";
 pub const DISMISS: &str = "Dismiss";
@@ -21,8 +27,12 @@ pub const DISMISS: &str = "Dismiss";
 pub const EMPTY_TITLE: &str = "Add Comics to Optimize";
 pub const EMPTY_BODY: &str = "ZIP, CBZ, RAR, CBR and EPUB. Torchio writes a new, smaller file; the originals stay as they are.";
 pub const EMPTY_PASTE: &str = "You can also paste file paths with Ctrl+V.";
+#[cfg(not(target_os = "macos"))]
 pub const EMPTY_PASTE_DROP: &str =
     "You can also drop files here, or paste their paths with Ctrl+V.";
+// The Finder copies a file's name, not its path, so on macOS pasting is not offered as a way in.
+#[cfg(target_os = "macos")]
+pub const EMPTY_PASTE_DROP: &str = "You can also drop files here.";
 pub const DROP_HERE: &str = "Drop to Add";
 
 pub const PICK_FILES: &str = "Choose Comic Archives";
@@ -80,7 +90,10 @@ pub const ANIM_KEYFRAMES: &str = "Add regular keyframes (faster to skip through)
 pub const RESET: &str = "Reset to Defaults";
 
 pub const OPTIMIZE: &str = "Optimize";
+#[cfg(not(target_os = "macos"))]
 pub const OPTIMIZE_TIP: &str = "Shrink every file not done yet (Ctrl+Enter)";
+#[cfg(target_os = "macos")]
+pub const OPTIMIZE_TIP: &str = "Shrink every file not done yet (\u{2318}Return)";
 pub const OPTIMIZING: &str = "Optimizing…";
 pub const STOP: &str = "Stop";
 pub const STOP_TIP: &str = "Stop after the pages in progress. Finished files stay. (Esc)";

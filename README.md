@@ -4,12 +4,12 @@
 
 # Torchio
 
-**Shrink your comic archives for e-readers and tablets. A desktop app for Windows and Linux, built on [cbz-tools-optimizer](https://github.com/cbz-tools/cbz-tools-optimizer).**
+**Shrink your comic archives for e-readers and tablets. A desktop app for Windows, Linux and macOS, built on [cbz-tools-optimizer](https://github.com/cbz-tools/cbz-tools-optimizer).**
 
 [![Release](https://img.shields.io/github/v/release/echidistanti/torchio?color=7c4dff)](https://github.com/echidistanti/torchio/releases/latest)
 [![CI](https://github.com/echidistanti/torchio/actions/workflows/ci.yml/badge.svg)](https://github.com/echidistanti/torchio/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Platform: Windows and Linux](https://img.shields.io/badge/platform-Windows%20%C2%B7%20Linux-2b2d31.svg)](#install)
+[![Platform: Windows, Linux and macOS](https://img.shields.io/badge/platform-Windows%20%C2%B7%20Linux%20%C2%B7%20macOS-2b2d31.svg)](#install)
 [![Rust](https://img.shields.io/badge/written%20in-Rust-b7410e.svg)](https://www.rust-lang.org)
 
 <img src="docs/window.png" alt="Torchio converting four comics to WebP: one done at 91% smaller, one in progress, two waiting" width="760">
@@ -24,7 +24,7 @@ How much smaller depends on the scans. The original project reports a whole libr
 
 [cbz-tools-optimizer](https://github.com/cbz-tools/cbz-tools-optimizer) by cbz-tools is an excellent engine: fast, parallel, careful with archives, animations and odd formats. Torchio exists for two things it did not do.
 
-1. **A desktop app on Linux too.** The original ships its graphical app for Windows only; on Linux and macOS there is the command line. I wanted the same tool as a window on my Linux machine, written in Rust like the engine, and in the same family as my other apps, [Camallo](https://github.com/echidistanti/camallo) and [Stiva](https://github.com/echidistanti/stiva). Torchio is that window, and the same program runs on Windows. macOS will follow.
+1. **A desktop app on Linux too.** The original ships its graphical app for Windows only; on Linux and macOS there is the command line. I wanted the same tool as a window on my Linux machine, written in Rust like the engine, and in the same family as my other apps, [Camallo](https://github.com/echidistanti/camallo) and [Stiva](https://github.com/echidistanti/stiva). Torchio is that window, and the same program runs on Windows and on Macs with Apple Silicon.
 2. **Lossy WebP.** The original writes WebP only lossless. That is right for pages that must stay exact, but for scanned comics it makes files larger than JPEG: on the test comic above, 11.7 MB lossless against 5.7 MB for JPEG. Lossy WebP at a quality setting is what makes WebP worth choosing: 3.2 MB for the same comic, in about the time JPEG takes. Torchio adds it to the engine, and the command-line tool gets it too (`--output-format webp-lossy`).
 
 ### What comes from where
@@ -60,11 +60,22 @@ Download from the [latest release](https://github.com/echidistanti/torchio/relea
 | --- | --- |
 | `torchio-<version>-windows-x64-setup.exe` | Installer for your user only, no administrator rights. On uninstall it asks whether to remove the settings too; it never touches your comics. |
 | `torchio-<version>-windows-x64.7z` | Portable: `torchio.exe` and the license texts. |
+| `torchio-<version>-macos-arm64.zip` | `Torchio.app` for Macs with Apple Silicon (M1 and later). Unzip it and move the app to *Applications*. No update notice on macOS: download the next release by hand. |
 | `torchio-<version>-linux-x86_64.AppImage` | One file for Linux x86-64. `chmod +x` it and run it. It carries its update information, so Gear Lever, AppImageUpdate and similar tools see new releases and download only what changed (the `.zsync` file beside it is what they read). |
 
-**Requirements.** Windows 11, 64-bit (Windows 10 may work; not checked). Linux x86-64 with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 or later), X11 or Wayland, OpenGL 3.3 (Mesa is fine), and `xdg-desktop-portal` for the file dialogs, which every mainstream desktop has. AppImages need FUSE 2 (`libfuse2`), or start it with `--appimage-extract-and-run`.
+**Requirements.** Windows 11, 64-bit (Windows 10 may work; not checked). Linux x86-64 with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 or later), X11 or Wayland, OpenGL 3.3 (Mesa is fine), and `xdg-desktop-portal` for the file dialogs, which every mainstream desktop has. AppImages need FUSE 2 (`libfuse2`), or start it with `--appimage-extract-and-run`. macOS 11 or newer on Apple Silicon; Intel Macs are not supported.
 
-Torchio is not code signed, so Windows SmartScreen may ask you to confirm: *More info → Run anyway*.
+Torchio is not code signed, so Windows SmartScreen may ask you to confirm: *More info → Run anyway*. On macOS the first start is refused: open *System Settings → Privacy & Security*, scroll to the line about Torchio and press *Open Anyway*. That is needed once for each version.
+
+**macOS without the *Open Anyway* step.** A file downloaded with `curl` in Terminal is not marked as coming from the internet, so macOS opens the app without asking. Put the version you want in `v` (it is in the release title) and run:
+
+```sh
+v=0.2.0
+curl -LO "https://github.com/echidistanti/torchio/releases/download/v$v/torchio-$v-macos-arm64.zip"
+ditto -x -k "torchio-$v-macos-arm64.zip" /Applications
+```
+
+The same three lines with a newer version update it.
 
 ## Using it
 
@@ -80,6 +91,8 @@ Torchio is not code signed, so Windows SmartScreen may ask you to confirm: *More
 | `Ctrl+Enter` | Optimize |
 | `Esc` | Stop |
 | `Ctrl +` / `Ctrl −` | Make the whole window larger or smaller (remembered) |
+
+On macOS every `Ctrl` is `⌘`. There the Finder copies a file's name rather than its path, so drag the comics in, or copy them with `⌥⌘C` (*Copy as Pathname*) before `⌘V`.
 
 ### Which format
 
@@ -98,21 +111,22 @@ The sizes are boxes a page must fit inside, width × height, as in the original 
 
 ## Design
 
-The window follows Apple's Human Interface Guidelines on usability, adapted to a cross-platform app: text no smaller than 12 points, controls at least 28 points tall, readable text at a contrast of 4.5:1 or more, a visible focus ring and a shortcut for every main action, every custom control named for screen readers, errors shown next to the file they concern, and no animation when Windows or GNOME is set to reduce motion. The dark theme and the title bar are those of Camallo and Stiva.
+The window follows Apple's Human Interface Guidelines on usability, adapted to a cross-platform app: text no smaller than 12 points, controls at least 28 points tall, readable text at a contrast of 4.5:1 or more, a visible focus ring and a shortcut for every main action, every custom control named for screen readers, errors shown next to the file they concern, and no animation when Windows, macOS or GNOME is set to reduce motion. The dark theme and the title bar are those of Camallo and Stiva; on macOS the system's own window buttons sit on that bar.
 
 ## Data and privacy
 
-The settings are one file: `%APPDATA%\torchio\settings.json` on Windows, `~/.config/torchio/settings.json` on Linux. No accounts, no telemetry, no network: Torchio never goes online.
+The settings are one file: `%APPDATA%\torchio\settings.json` on Windows, `~/.config/torchio/settings.json` on Linux, `~/Library/Application Support/torchio/settings.json` on macOS. No accounts, no telemetry, no network: Torchio never goes online.
 
 ## What I have tested
 
 - **Linux:** the automated tests, and the release AppImage under a virtual display on a two-core machine: adding files and folders, converting four 34 MB test comics (135.1 MB → 22.7 MB in JPEG, in 7.6 seconds), lossy WebP, a damaged file failing with its reason, Stop, the shortcuts, and the update information. Then the release AppImage on my own Linux desktop: it works.
 - **Windows:** built and packaged by GitHub Actions on every push. *Not yet tried on a real machine.*
-- **macOS:** not built yet.
+- **macOS:** built, tested and started by GitHub Actions on Apple Silicon on every push. *Not yet tried on a real Mac.*
 
 ## Troubleshooting
 
 - **Dropping files on the window does nothing (Linux).** Under Wayland the window library does not receive dropped files; only X11 does. Use *Add Files…*, or copy the files in your file manager and press `Ctrl+V` in Torchio. To get dropping back, start Torchio with `TORCHIO_X11=1`, which opens it through XWayland (on COSMIC such windows have been seen to flash now and then).
+- **macOS says Torchio cannot be opened, or that Apple could not verify it.** Torchio has no Apple developer signature: use *Open Anyway* as described in [Install](#install), or download it with `curl`. If macOS says the app is damaged instead, the zip was unpacked by something that dropped its signature: unpack it with the Finder, or run `xattr -dr com.apple.quarantine /Applications/Torchio.app`.
 - **A file fails.** Its row says why, in the engine's words. Damaged archives, and archives that are not really what their extension says, are the usual cause.
 - **The AppImage does not start.** Install `libfuse2` (`libfuse2t64` on Ubuntu 24.04), or run it with `--appimage-extract-and-run`. If the file dialogs never open, install your desktop's `xdg-desktop-portal`.
 
@@ -125,13 +139,14 @@ cargo run -p torchio                                   # debug build, with the s
 cargo test -p torchio -p cbz-tools-optimizer-core
 SYSTEM_DEPS_DAV1D_BUILD_INTERNAL=always SYSTEM_DEPS_DAV1D_LINK=static \
   cargo build --release -p torchio                     # as the releases are built
-packaging/linux/build-appimage.sh 0.1.0                # → dist/torchio-0.1.0-linux-x86_64.AppImage
+packaging/linux/build-appimage.sh 0.2.0                # → dist/torchio-0.2.0-linux-x86_64.AppImage
+packaging/macos/build-app.sh 0.2.0                     # on macOS → dist/torchio-0.2.0-macos-arm64.zip
 cargo run -p cbz-tools-optimizer-cli -- --help         # the command-line tool
 ```
 
-On Windows use the MSVC toolchain; `scripts/windows-dav1d.ps1` sets up dav1d with vcpkg, as the release workflow does.
+On Windows use the MSVC toolchain; `scripts/windows-dav1d.ps1` sets up dav1d with vcpkg, as the release workflow does. On macOS, `brew install meson ninja` and build dav1d from its sources as above, so the app does not depend on Homebrew's library.
 
-**Releases are built by GitHub.** `ci.yml` builds `torchio.exe` and the AppImage and runs the tests on every push. `release.yml`, started by hand with a tag name, builds the 7z, the [Inno Setup](https://jrsoftware.org/isinfo.php) installer and the AppImage with its `.zsync`, and leaves them in a draft release that is published by hand.
+**Releases are built by GitHub.** `ci.yml` builds `torchio.exe`, the AppImage and the Mac app and runs the tests on every push. `release.yml`, started by hand with a tag name, builds the 7z, the [Inno Setup](https://jrsoftware.org/isinfo.php) installer, the AppImage with its `.zsync` and the zipped Mac app, and leaves them in a draft release that is published by hand.
 
 ## Project layout
 
@@ -142,6 +157,7 @@ On Windows use the MSVC toolchain; `scripts/windows-dav1d.ps1` sets up dav1d wit
 | `crates/cli` | The original command-line tool |
 | `installer/torchio.iss` | Windows installer |
 | `packaging/linux` | AppImage script and desktop entry |
+| `packaging/macos` | Mac app script and `Info.plist` |
 | `.github/workflows` | CI and releases |
 
 ## Credits and license

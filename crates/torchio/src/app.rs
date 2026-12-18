@@ -950,8 +950,11 @@ impl eframe::App for App {
                 ui::TEXT,
             );
         }
-        ui::resize_edges(&ctx);
-        ui::border(&ctx);
+        // On macOS the system's frame draws the edge and does the resizing.
+        if !cfg!(target_os = "macos") {
+            ui::resize_edges(&ctx);
+            ui::border(&ctx);
+        }
         self.remember(&ctx);
     }
 }

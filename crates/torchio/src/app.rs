@@ -551,11 +551,12 @@ impl App {
 
         ui.add_space(12.0);
         section(ui, s::ENDING);
-        ui.add(
+        let suffix = ui.add(
             egui::TextEdit::singleline(&mut set.suffix)
                 .hint_text("_new")
                 .desired_width(ui.available_width()),
         );
+        ui::edit_menu(&suffix);
         ui.label(ui::muted(s::ending_example(&set.suffix)));
 
         ui.add_space(12.0);

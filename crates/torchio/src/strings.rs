@@ -19,7 +19,8 @@ pub const ADD_FILES_TIP: &str = "ZIP, CBZ, RAR, CBR or EPUB (\u{2318}O)";
 pub const ADD_FOLDER_TIP: &str =
     "Every comic archive in a folder and its subfolders (Ctrl+Shift+O)";
 #[cfg(target_os = "macos")]
-pub const ADD_FOLDER_TIP: &str = "Every comic archive in a folder and its subfolders (\u{21e7}\u{2318}O)";
+pub const ADD_FOLDER_TIP: &str =
+    "Every comic archive in a folder and its subfolders (\u{21e7}\u{2318}O)";
 pub const CLEAR_FINISHED: &str = "Clear Finished";
 pub const REMOVE: &str = "Remove from the list";
 pub const DISMISS: &str = "Dismiss";
@@ -156,6 +157,9 @@ pub fn finished(files: usize, before: &str, after: &str, saved: i64) -> String {
 pub fn ending_example(suffix: &str) -> String {
     format!("Volume 1.cbz becomes Volume 1{suffix}.cbz")
 }
+
+/// The right-click menu of the text fields.
+pub const EDIT_MENU: [&str; 3] = ["Cut", "Copy", "Paste"];
 
 #[cfg(test)]
 mod tests {

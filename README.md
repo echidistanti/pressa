@@ -70,7 +70,7 @@ Torchio is not code signed, so Windows SmartScreen may ask you to confirm: *More
 **macOS without the *Open Anyway* step.** A file downloaded with `curl` in Terminal is not marked as coming from the internet, so macOS opens the app without asking. Put the version you want in `v` (it is in the release title) and run:
 
 ```sh
-v=0.2.0
+v=0.2.1
 curl -LO "https://github.com/echidistanti/torchio/releases/download/v$v/torchio-$v-macos-arm64.zip"
 ditto -x -k "torchio-$v-macos-arm64.zip" /Applications
 ```
@@ -139,8 +139,8 @@ cargo run -p torchio                                   # debug build, with the s
 cargo test -p torchio -p cbz-tools-optimizer-core
 SYSTEM_DEPS_DAV1D_BUILD_INTERNAL=always SYSTEM_DEPS_DAV1D_LINK=static \
   cargo build --release -p torchio                     # as the releases are built
-packaging/linux/build-appimage.sh 0.2.0                # → dist/torchio-0.2.0-linux-x86_64.AppImage
-packaging/macos/build-app.sh 0.2.0                     # on macOS → dist/torchio-0.2.0-macos-arm64.zip
+packaging/linux/build-appimage.sh 0.2.1                # → dist/torchio-0.2.1-linux-x86_64.AppImage
+packaging/macos/build-app.sh 0.2.1                     # on macOS → dist/torchio-0.2.1-macos-arm64.zip
 cargo run -p cbz-tools-optimizer-cli -- --help         # the command-line tool
 ```
 

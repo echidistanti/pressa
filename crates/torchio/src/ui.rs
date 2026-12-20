@@ -18,15 +18,17 @@ pub const LINE: Color32 = Color32::from_rgb(0x3b, 0x40, 0x44);
 pub const TEXT: Color32 = Color32::from_rgb(0xe8, 0xea, 0xec);
 pub const MUTED: Color32 = Color32::from_rgb(0x9b, 0xa1, 0xa7);
 pub const TITLE: Color32 = Color32::from_rgb(0x0f, 0x10, 0x11);
-/// Fill of the main buttons and of the progress bar.
-pub const ACCENT: Color32 = Color32::from_rgb(0x8b, 0x5c, 0xf6);
-/// Fill of the main buttons: darker than the accent, so white text on it reads at 5:1.
-pub const ACCENT_FILL: Color32 = Color32::from_rgb(0x7c, 0x4d, 0xee);
+/// Accent, an ink blue: each app of the family has its own. Progress bar and outlines.
+pub const ACCENT: Color32 = Color32::from_rgb(0x5b, 0x7f, 0xd6);
+/// Fill of the main buttons and of the icon tile: white text on it reads at 5.8:1.
+pub const ACCENT_FILL: Color32 = Color32::from_rgb(0x3d, 0x5f, 0xbf);
 /// The same fill under the pointer; the text on it stays above 4.5:1.
-pub const ACCENT_FILL_HOVER: Color32 = Color32::from_rgb(0x85, 0x57, 0xf2);
+pub const ACCENT_FILL_HOVER: Color32 = Color32::from_rgb(0x47, 0x69, 0xc9);
 /// The accent as text or outline on a dark background: lighter, so it stays readable.
-pub const ACCENT_TEXT: Color32 = Color32::from_rgb(0xb9, 0xa3, 0xfb);
-pub const ACCENT_DIM: Color32 = Color32::from_rgb(0x2b, 0x23, 0x48);
+pub const ACCENT_TEXT: Color32 = Color32::from_rgb(0xa9, 0xbf, 0xf2);
+pub const ACCENT_DIM: Color32 = Color32::from_rgb(0x1f, 0x2a, 0x45);
+/// A selected choice under the pointer: a step lighter than the dim accent.
+const ACCENT_DIM_HOVER: Color32 = Color32::from_rgb(0x28, 0x36, 0x58);
 pub const ON_ACCENT: Color32 = Color32::WHITE;
 pub const DANGER: Color32 = Color32::from_rgb(0xff, 0x6e, 0x6e);
 /// A finished job.
@@ -521,10 +523,7 @@ pub fn preset_card(ui: &mut Ui, width: f32, name: &str, detail: &str, selected: 
         focus_ring(ui, &resp, FocusShape::Round(rect, 10));
         let hot = resp.hovered();
         let (fill, stroke) = match (selected, hot) {
-            (true, true) => (
-                Color32::from_rgb(0x38, 0x2d, 0x5e),
-                Stroke::new(1.5, ACCENT),
-            ),
+            (true, true) => (ACCENT_DIM_HOVER, Stroke::new(1.5, ACCENT)),
             (true, false) => (ACCENT_DIM, Stroke::new(1.5, ACCENT)),
             (false, true) => (HOVER, Stroke::NONE),
             (false, false) => (FIELD, Stroke::NONE),
@@ -691,8 +690,8 @@ pub fn bar(ui: &mut Ui, fraction: Option<f32>, color: Color32) {
     }
 }
 
-/// A comic speech balloon around `c`: an ellipse with radii `rx` and `ry` and a tail at the bottom left.
-fn paint_balloon(p: &Painter, c: Pos2, rx: f32, ry: f32, fill: Option<Color32>, outline: Stroke) {
+/// A comic speech balloon in outline around `c`: an ellipse with radii `rx` and `ry` and a tail at the bottom left.
+fn paint_balloon(p: &Painter, c: Pos2, rx: f32, ry: f32, outline: Stroke) {
     let mut pts: Vec<Pos2> = (0..40)
         .map(|k| {
             let a = k as f32 / 40.0 * std::f32::consts::TAU;
@@ -706,23 +705,7 @@ fn paint_balloon(p: &Painter, c: Pos2, rx: f32, ry: f32, fill: Option<Color32>, 
         c + vec2(-rx * 0.55, ry * 0.85),
     ];
     pts.splice(10..14, tail);
-    match fill {
-        Some(color) => {
-            p.add(Shape::convex_polygon(
-                pts[..10].iter().chain(&pts[13..]).copied().collect(),
-                color,
-                Stroke::NONE,
-            ));
-            p.add(Shape::convex_polygon(
-                vec![c, tail[0], tail[1], tail[2]],
-                color,
-                Stroke::NONE,
-            ));
-        }
-        None => {
-            p.add(Shape::closed_line(pts, outline));
-        }
-    }
+    p.add(Shape::closed_line(pts, outline));
 }
 
 /// A squeezed balloon in outline under an arrow pressing on it, for the empty list.
@@ -731,7 +714,7 @@ pub fn empty_icon(ui: &mut Ui, hot: bool) {
     let p = ui.painter();
     let ink = if hot { ACCENT_TEXT } else { EDGE };
     let c = rect.center() + vec2(0.0, 14.0);
-    paint_balloon(p, c, 34.0, 17.0, None, Stroke::new(2.5, ink));
+    paint_balloon(p, c, 34.0, 17.0, Stroke::new(2.5, ink));
     let top = pos2(c.x, rect.top() + 2.0);
     let tip = pos2(c.x, c.y - 17.0 - 6.0);
     p.line_segment([top, tip], Stroke::new(2.5, ink));
@@ -805,6 +788,27 @@ fn window_button(ui: &mut Ui, icon: Icon, danger: bool, label: &str) -> Response
 
 pub const TITLE_HEIGHT: f32 = 34.0;
 
+/// The open book of the icon for a tile `w` wide centred on `c`, with the measures of assets/icon.svg
+/// (on 512, widened by its rounded outline): two pages tilted towards the spine.
+fn book_mark(p: &Painter, c: Pos2, w: f32, ink: Color32) {
+    let u = w / 480.0;
+    let at = |x: f32, y: f32| c + vec2(x - 256.0, y - 256.0) * u;
+    let left = vec![
+        at(110.0, 148.0),
+        at(250.0, 175.0),
+        at(250.0, 396.0),
+        at(110.0, 369.0),
+    ];
+    p.add(Shape::convex_polygon(left, ink, Stroke::NONE));
+    let right = vec![
+        at(262.0, 175.0),
+        at(402.0, 148.0),
+        at(402.0, 369.0),
+        at(262.0, 396.0),
+    ];
+    p.add(Shape::convex_polygon(right, ink, Stroke::NONE));
+}
+
 /// The words of the four window buttons, for the tooltip and for a screen reader.
 #[derive(Clone, Copy)]
 pub struct TitleLabels<'a> {
@@ -834,21 +838,14 @@ pub fn title_bar(ui: &mut Ui, name: &str, labels: TitleLabels) {
         ctx.send_viewport_cmd(ViewportCommand::Maximized(!maximized));
     }
     let p = ui.painter();
-    // The icon of the program in small: a violet tile with a squeezed speech balloon.
+    // The icon of the program in small: the ink blue tile with the white open book.
     let mid = pos2(bar.left() + past_buttons + 25.0, bar.center().y);
     p.rect_filled(
         Rect::from_center_size(mid, vec2(16.0, 16.0)),
-        CornerRadius::same(5),
-        ACCENT,
+        CornerRadius::same(4),
+        ACCENT_FILL,
     );
-    paint_balloon(
-        p,
-        mid + vec2(0.0, 1.5),
-        5.5,
-        3.6,
-        Some(ON_ACCENT),
-        Stroke::NONE,
-    );
+    book_mark(p, mid, 16.0, ON_ACCENT);
     p.text(
         pos2(bar.left() + past_buttons + 40.0, bar.center().y),
         Align2::LEFT_CENTER,

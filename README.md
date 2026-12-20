@@ -6,7 +6,7 @@
 
 **Shrink your comic archives for e-readers and tablets. A desktop app for Windows, Linux and macOS, built on [cbz-tools-optimizer](https://github.com/cbz-tools/cbz-tools-optimizer).**
 
-[![Release](https://img.shields.io/github/v/release/echidistanti/torchio?color=7c4dff)](https://github.com/echidistanti/torchio/releases/latest)
+[![Release](https://img.shields.io/github/v/release/echidistanti/torchio?color=3d5fbf)](https://github.com/echidistanti/torchio/releases/latest)
 [![CI](https://github.com/echidistanti/torchio/actions/workflows/ci.yml/badge.svg)](https://github.com/echidistanti/torchio/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Platform: Windows, Linux and macOS](https://img.shields.io/badge/platform-Windows%20%C2%B7%20Linux%20%C2%B7%20macOS-2b2d31.svg)](#install)

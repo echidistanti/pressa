@@ -1,10 +1,10 @@
 [package]
-name = "torchio"
+name = "pressa"
 version = "0.2.1"
 edition = "2024"
 description = "Shrinks comic archives (CBZ, CBR, ZIP, RAR, EPUB) for e-readers and tablets. A desktop app on top of cbz-tools-optimizer."
 license = "MIT"
-repository = "https://github.com/echidistanti/torchio"
+repository = "https://github.com/echidistanti/pressa"
 
 [dependencies]
 cbz-tools-optimizer-core = { path = "../core", features = ["rar"] }

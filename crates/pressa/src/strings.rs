@@ -1,7 +1,7 @@
 //! Every word the window shows, in one place, so another language can be added later. Buttons, titles and menu
 //! items use title-style capitalization, as Apple's guidelines ask; a button that opens a dialog ends with "…".
 
-pub const APP_NAME: &str = "Torchio";
+pub const APP_NAME: &str = "Pressa";
 
 pub const MINIMIZE: &str = "Minimize";
 pub const MAXIMIZE: &str = "Maximize";
@@ -26,7 +26,7 @@ pub const REMOVE: &str = "Remove from the list";
 pub const DISMISS: &str = "Dismiss";
 
 pub const EMPTY_TITLE: &str = "Add Comics to Optimize";
-pub const EMPTY_BODY: &str = "ZIP, CBZ, RAR, CBR and EPUB. Torchio writes a new, smaller file; the originals stay as they are.";
+pub const EMPTY_BODY: &str = "ZIP, CBZ, RAR, CBR and EPUB. Pressa writes a new, smaller file; the originals stay as they are.";
 pub const EMPTY_PASTE: &str = "You can also paste file paths with Ctrl+V.";
 #[cfg(not(target_os = "macos"))]
 pub const EMPTY_PASTE_DROP: &str =
@@ -117,8 +117,8 @@ pub const WOULD_REPLACE: &str = "With no file name ending, Replace It would over
 
 pub fn not_supported(n: usize) -> String {
     match n {
-        1 => "1 file was left out: Torchio opens ZIP, CBZ, RAR, CBR and EPUB.".into(),
-        n => format!("{n} files were left out: Torchio opens ZIP, CBZ, RAR, CBR and EPUB."),
+        1 => "1 file was left out: Pressa opens ZIP, CBZ, RAR, CBR and EPUB.".into(),
+        n => format!("{n} files were left out: Pressa opens ZIP, CBZ, RAR, CBR and EPUB."),
     }
 }
 

@@ -10,9 +10,9 @@ fn main() {
     }
     let mut res = winresource::WindowsResource::new();
     res.set_icon("assets/icon.ico");
-    res.set("ProductName", "Torchio")
-        .set("FileDescription", "Torchio")
-        .set("OriginalFilename", "torchio.exe")
+    res.set("ProductName", "Pressa")
+        .set("FileDescription", "Pressa")
+        .set("OriginalFilename", "pressa.exe")
         .set("LegalCopyright", "Copyright (c) 2026 echidistanti");
     if let Err(e) = res.compile() {
         println!("cargo:warning=the icon is not embedded in the executable: {e}");

@@ -1,8 +1,8 @@
 name: Release
 
 # Run by hand with a tag name (e.g. v0.2.0), it builds the branch it is started on and leaves everything in a
-# draft release: torchio.exe in a 7z, the per-user installer, the AppImage with the .zsync file that lets Gear
-# Lever and AppImageUpdate find the next release, and Torchio.app in a zip for Apple Silicon. GitHub's Apple Silicon
+# draft release: pressa.exe in a 7z, the per-user installer, the AppImage with the .zsync file that lets Gear
+# Lever and AppImageUpdate find the next release, and Pressa.app in a zip for Apple Silicon. GitHub's Apple Silicon
 # machines are often all busy, so the draft does not wait for the Mac: that job attaches its zip once the draft
 # exists, even after it is published. If it is cancelled for lack of a machine, "Re-run failed jobs" builds it again. The draft is published by hand, after trying the files, and the
 # tag is made on the built commit then. No tag trigger: publishing would start a second build that rewrites the
@@ -30,28 +30,28 @@ jobs:
         shell: pwsh
         run: .\scripts\windows-dav1d.ps1
       - name: Build
-        run: cargo build --release --locked -p torchio
+        run: cargo build --release --locked -p pressa
       - name: Pack the 7z and the installer
         shell: pwsh
         run: |
           $version = $env:TAG.TrimStart('v')
           New-Item -ItemType Directory dist, dist\third_party | Out-Null
-          Copy-Item target\release\torchio.exe, LICENSE, THIRDPARTY_LICENSES.md dist\
+          Copy-Item target\release\pressa.exe, LICENSE, THIRDPARTY_LICENSES.md dist\
           Copy-Item -Recurse third_party\* dist\third_party\
           Push-Location dist
-          7z a "..\torchio-$version-windows-x64.7z" *
+          7z a "..\pressa-$version-windows-x64.7z" *
           if ($LASTEXITCODE -ne 0) { throw "7z failed" }
           Pop-Location
           choco install innosetup --no-progress -y
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$version" "/DSourceDir=$PWD\dist" installer\torchio.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$version" "/DSourceDir=$PWD\dist" installer\pressa.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
-          Move-Item "installer\output\torchio-$version-windows-x64-setup.exe" .
+          Move-Item "installer\output\pressa-$version-windows-x64-setup.exe" .
       - uses: actions/upload-artifact@v4
         with:
           name: windows
           path: |
-            torchio-*-windows-x64.7z
-            torchio-*-windows-x64-setup.exe
+            pressa-*-windows-x64.7z
+            pressa-*-windows-x64-setup.exe
 
   linux:
     runs-on: ubuntu-22.04
@@ -62,17 +62,22 @@ jobs:
       - uses: actions/checkout@v4
       - name: The tag matches the version in Cargo.toml
         run: |
-          grep -qx "version = \"${TAG#v}\"" crates/torchio/Cargo.toml || {
-            echo "::error::Tag $TAG does not match the version in crates/torchio/Cargo.toml. Update one of them."
+          grep -qx "version = \"${TAG#v}\"" crates/pressa/Cargo.toml || {
+            echo "::error::Tag $TAG does not match the version in crates/pressa/Cargo.toml. Update one of them."
             exit 1
           }
       - uses: dtolnay/rust-toolchain@stable
       - name: Install build tools
         run: sudo apt-get update && sudo apt-get install -y nasm meson ninja-build zsync
       - name: Build
-        run: cargo build --release --locked -p torchio
+        run: cargo build --release --locked -p pressa
       - name: Pack the AppImage
-        run: packaging/linux/build-appimage.sh "${TAG#v}" target/release/torchio dist
+        run: |
+          packaging/linux/build-appimage.sh "${TAG#v}" target/release/pressa dist
+          # AppImages from before the rename look for torchio-*.zsync (GitHub sends the old repository name on to
+          # this one). A copy under that name points them at the Pressa AppImage beside it; drop it once nobody
+          # runs Torchio any more.
+          cp "dist/pressa-${TAG#v}-linux-x86_64.AppImage.zsync" "dist/torchio-${TAG#v}-linux-x86_64.AppImage.zsync"
       - uses: actions/upload-artifact@v4
         with:
           name: linux
@@ -91,10 +96,10 @@ jobs:
       - name: Install build tools
         run: brew install meson ninja
       - name: Build
-        run: cargo build --release --locked -p torchio
+        run: cargo build --release --locked -p pressa
       - name: Pack the app and attach it to the release
         run: |
-          packaging/macos/build-app.sh "${TAG#v}" target/release/torchio dist
+          packaging/macos/build-app.sh "${TAG#v}" target/release/pressa dist
           gh release upload "$TAG" dist/*.zip --clobber
 
   draft:
@@ -121,5 +126,5 @@ jobs:
             gh release edit "$TAG" --target "$GITHUB_SHA" --notes-file .github/release-notes.md
             gh release upload "$TAG" out/* --clobber
           else
-            gh release create "$TAG" out/* --draft --target "$GITHUB_SHA" --title "Torchio ${TAG#v}" --notes-file .github/release-notes.md
+            gh release create "$TAG" out/* --draft --target "$GITHUB_SHA" --title "Pressa ${TAG#v}" --notes-file .github/release-notes.md
           fi

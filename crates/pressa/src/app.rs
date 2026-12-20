@@ -48,7 +48,7 @@ fn env_set(name: &str) -> bool {
 
 #[cfg(target_os = "linux")]
 pub fn x11_wanted() -> bool {
-    env_set("TORCHIO_X11") && env_set("DISPLAY")
+    env_set("PRESSA_X11") && env_set("DISPLAY")
 }
 
 /// Whether files dropped on the window reach it: always, except under native Wayland (see main.rs).

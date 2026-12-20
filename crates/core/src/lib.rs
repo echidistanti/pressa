@@ -43,7 +43,7 @@ pub enum OutputFormat {
     Png,
     /// Convert all images to lossless WebP
     Webp,
-    /// Convert all images to lossy WebP, at the --quality setting (added by Torchio)
+    /// Convert all images to lossy WebP, at the --quality setting (added by Pressa)
     WebpLossy,
     /// Convert all images to AVIF
     Avif,

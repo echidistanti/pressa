@@ -316,7 +316,7 @@ mod tests {
 
     #[test]
     fn a_folder_adds_its_archives_once_and_refuses_the_rest() {
-        let dir = std::env::temp_dir().join("torchio-test-add");
+        let dir = std::env::temp_dir().join("pressa-test-add");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("sub")).unwrap();
         for f in [

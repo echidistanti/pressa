@@ -13,11 +13,11 @@ fn main() -> eframe::Result {
     // Files and folders given on the command line, as when the system opens them with this program.
     let open: Vec<std::path::PathBuf> = std::env::args_os().skip(1).map(Into::into).collect();
     let mut viewport = eframe::egui::ViewportBuilder::default()
-        .with_app_id("torchio")
+        .with_app_id("pressa")
         .with_inner_size(START_SIZE)
         .with_min_inner_size(MIN_SIZE);
     // On macOS the window keeps the system's frame, its buttons, resizing and full screen included, with the title
-    // bar made see-through: Torchio's dark bar shows under the buttons. Elsewhere Torchio draws the whole frame.
+    // bar made see-through: Pressa's dark bar shows under the buttons. Elsewhere Pressa draws the whole frame.
     viewport = if cfg!(target_os = "macos") {
         viewport
             .with_fullsize_content_view(true)
@@ -44,7 +44,7 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
     // Dropped files reach a window only through X11. Under Wayland that costs XWayland, which made Stiva's window
-    // flash on COSMIC, so it is for whoever sets TORCHIO_X11=1; pasting paths works everywhere.
+    // flash on COSMIC, so it is for whoever sets PRESSA_X11=1; pasting paths works everywhere.
     #[cfg(target_os = "linux")]
     if app::x11_wanted() {
         use winit::platform::x11::EventLoopBuilderExtX11;

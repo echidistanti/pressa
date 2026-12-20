@@ -1,5 +1,5 @@
 # Installs dav1d as a static library with the dynamic C runtime (vcpkg triplet x64-windows-static-md), and points
-# pkg-config at it, so dav1d-sys links it into torchio.exe and no dav1d.dll has to travel with the program.
+# pkg-config at it, so dav1d-sys links it into pressa.exe and no dav1d.dll has to travel with the program.
 # Adapted from the original project's release workflow, which used the DLL build.
 $ErrorActionPreference = "Stop"
 $triplet = "x64-windows-static-md"

@@ -1,6 +1,6 @@
 name: CI
 
-# Every push to main builds torchio.exe, the AppImage and the Mac app the way a release does and runs the tests. All
+# Every push to main builds pressa.exe, the AppImage and the Mac app the way a release does and runs the tests. All
 # three are kept for a week as artifacts, to try them before a release is made.
 on:
   push:
@@ -26,14 +26,14 @@ jobs:
       - name: Install build tools
         run: sudo apt-get update && sudo apt-get install -y nasm meson ninja-build zsync
       - name: Test
-        run: cargo test --locked -p torchio -p cbz-tools-optimizer-core -p cbz-tools-optimizer-cli
+        run: cargo test --locked -p pressa -p cbz-tools-optimizer-core -p cbz-tools-optimizer-cli
       - name: Build
-        run: cargo build --release --locked -p torchio
+        run: cargo build --release --locked -p pressa
       - name: Pack the AppImage
-        run: packaging/linux/build-appimage.sh "0.0.0-ci" target/release/torchio dist
+        run: packaging/linux/build-appimage.sh "0.0.0-ci" target/release/pressa dist
       - uses: actions/upload-artifact@v4
         with:
-          name: torchio-linux-x86_64
+          name: pressa-linux-x86_64
           path: dist/*.AppImage
           retention-days: 7
 
@@ -47,11 +47,11 @@ jobs:
         shell: pwsh
         run: .\scripts\windows-dav1d.ps1
       - name: Build
-        run: cargo build --release --locked -p torchio
+        run: cargo build --release --locked -p pressa
       - uses: actions/upload-artifact@v4
         with:
-          name: torchio-windows-x64
-          path: target/release/torchio.exe
+          name: pressa-windows-x64
+          path: target/release/pressa.exe
           retention-days: 7
 
   # Apple Silicon. dav1d is built from its own sources and linked in, as on Linux; Meson and Ninja come from Homebrew.
@@ -68,17 +68,17 @@ jobs:
       - name: Install build tools
         run: brew install meson ninja
       - name: Test
-        run: cargo test --locked -p torchio -p cbz-tools-optimizer-core -p cbz-tools-optimizer-cli
+        run: cargo test --locked -p pressa -p cbz-tools-optimizer-core -p cbz-tools-optimizer-cli
       - name: Build
-        run: cargo build --release --locked -p torchio
+        run: cargo build --release --locked -p pressa
       - name: Pack the app
-        run: packaging/macos/build-app.sh "0.0.0-ci" target/release/torchio dist
+        run: packaging/macos/build-app.sh "0.0.0-ci" target/release/pressa dist
       - name: Start it
         # The program is still running after 15 seconds if its window came up.
         run: |
-          ditto -x -k dist/torchio-0.0.0-ci-macos-arm64.zip "$RUNNER_TEMP/app"
-          codesign --verify --deep --strict "$RUNNER_TEMP/app/Torchio.app"
-          "$RUNNER_TEMP/app/Torchio.app/Contents/MacOS/torchio" &
+          ditto -x -k dist/pressa-0.0.0-ci-macos-arm64.zip "$RUNNER_TEMP/app"
+          codesign --verify --deep --strict "$RUNNER_TEMP/app/Pressa.app"
+          "$RUNNER_TEMP/app/Pressa.app/Contents/MacOS/pressa" &
           pid=$!
           sleep 15
           screencapture -x "$RUNNER_TEMP/window.png" || true
@@ -86,7 +86,7 @@ jobs:
           kill "$pid"
       - uses: actions/upload-artifact@v4
         with:
-          name: torchio-macos-arm64
+          name: pressa-macos-arm64
           path: dist/*.zip
           retention-days: 7
       - uses: actions/upload-artifact@v4

@@ -2,7 +2,7 @@
 members = [
     "crates/core",
     "crates/cli",
-    "crates/torchio",
+    "crates/pressa",
 ]
 resolver = "2"
 
@@ -20,7 +20,7 @@ opt-level = 3
 # Enable LTO for release builds for further speed gains
 [profile.release]
 lto = "thin"
-# Torchio: drop debug symbols from the shipped program (61 MB → a third of it).
+# Pressa: drop debug symbols from the shipped program (61 MB → a third of it).
 strip = true
 
 [workspace.dependencies]

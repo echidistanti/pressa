@@ -1,12 +1,12 @@
 [Desktop Entry]
 Type=Application
-Name=Torchio
+Name=Pressa
 GenericName=Comic optimizer
 Comment=Shrink comic archives for e-readers and tablets
-Exec=torchio %F
-Icon=torchio
+Exec=pressa %F
+Icon=pressa
 Terminal=false
 Categories=Graphics;Utility;
 MimeType=application/vnd.comicbook+zip;application/vnd.comicbook-rar;application/x-cbz;application/x-cbr;application/vnd.rar;application/epub+zip;
 Keywords=comic;cbz;cbr;manga;ebook;kindle;compress;optimize;
-StartupWMClass=torchio
+StartupWMClass=pressa

@@ -3,19 +3,19 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>Torchio</string>
+    <string>Pressa</string>
     <key>CFBundleDisplayName</key>
-    <string>Torchio</string>
+    <string>Pressa</string>
     <key>CFBundleIdentifier</key>
-    <string>io.github.echidistanti.torchio</string>
+    <string>io.github.echidistanti.pressa</string>
     <key>CFBundleVersion</key>
     <string>@VERSION@</string>
     <key>CFBundleShortVersionString</key>
     <string>@VERSION@</string>
     <key>CFBundleExecutable</key>
-    <string>torchio</string>
+    <string>pressa</string>
     <key>CFBundleIconFile</key>
-    <string>torchio</string>
+    <string>pressa</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>LSMinimumSystemVersion</key>

@@ -128,7 +128,9 @@ impl Default for Settings {
 
 impl Settings {
     pub fn load() -> Settings {
+        // Up to version 0.2.1 the program was called Torchio and kept its settings under that name.
         std::fs::read_to_string(file())
+            .or_else(|_| std::fs::read_to_string(settings_in("torchio")))
             .ok()
             .and_then(|t| serde_json::from_str(&t).ok())
             .unwrap_or_default()
@@ -241,9 +243,14 @@ fn same_dir(a: &Path, b: &Path) -> bool {
 }
 
 fn file() -> PathBuf {
+    settings_in("pressa")
+}
+
+/// The settings file in the folder `name` of the system's configuration directory.
+fn settings_in(name: &str) -> PathBuf {
     dirs::config_dir()
         .unwrap_or_else(std::env::temp_dir)
-        .join("torchio")
+        .join(name)
         .join("settings.json")
 }
 
@@ -300,7 +307,7 @@ mod tests {
 
     #[test]
     fn the_originals_are_never_overwritten() {
-        let dir = std::env::temp_dir().join("torchio-test-replace");
+        let dir = std::env::temp_dir().join("pressa-test-replace");
         std::fs::create_dir_all(&dir).unwrap();
         let input = dir.join("Volume 1.cbz");
         let mut set = Settings {

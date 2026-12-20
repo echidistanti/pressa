@@ -53,7 +53,7 @@ pub const T_HEADING: f32 = 20.0;
 pub fn reduced_motion() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
-        (cfg!(debug_assertions) && std::env::var_os("TORCHIO_REDUCE_MOTION").is_some())
+        (cfg!(debug_assertions) && std::env::var_os("PRESSA_REDUCE_MOTION").is_some())
             || system_reduces_motion()
     })
 }

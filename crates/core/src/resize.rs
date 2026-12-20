@@ -510,7 +510,7 @@ pub fn is_animated_webp(data: &[u8]) -> bool {
 }
 
 /// Lossy WebP when asked for, and for Original when the page was lossy WebP already: re-encoding it lossless
-/// would make it larger (added by Torchio).
+/// would make it larger (added by Pressa).
 fn webp_lossy(config: &OptimizeConfig, data: &[u8]) -> bool {
     config.output_format == OutputFormat::WebpLossy
         || (config.output_format == OutputFormat::Original && is_lossy_webp(data))

@@ -15,7 +15,7 @@ and, where needed, in a generated dependency-license report.
 
 - Purpose: AVIF decoding through `image/avif-native`
 - License: BSD-2-Clause
-- Build: statically linked into Torchio (built from source by `dav1d-sys` on Linux, from vcpkg on Windows)
+- Build: statically linked into Pressa (built from source by `dav1d-sys` on Linux, from vcpkg on Windows)
 - Runtime DLL: Not required
 - Release archives include the license text at `third_party/dav1d/LICENSE`
 

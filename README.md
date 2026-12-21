@@ -12,7 +12,7 @@
 [![Platform: Windows, Linux and macOS](https://img.shields.io/badge/platform-Windows%20%C2%B7%20Linux%20%C2%B7%20macOS-2b2d31.svg)](#install)
 [![Rust](https://img.shields.io/badge/written%20in-Rust-b7410e.svg)](https://www.rust-lang.org)
 
-<img src="docs/window.png" alt="Pressa converting four comics to WebP: one done at 91% smaller, one in progress, two waiting" width="760">
+<img src="docs/window.png" alt="Pressa optimizing four comics to WebP: two done at 94% smaller, two in progress" width="760">
 
 </div>
 
@@ -48,9 +48,9 @@ Changes to the engine are kept small on purpose, so that new versions of the ori
 - **Leaves the originals alone.** The new file gets an ending (`_new` by default) or goes to a folder you choose. If a file with that name exists, Pressa skips it, replaces it or keeps both, as you prefer, and it refuses any setting that would write over an original.
 - **Remembers** your settings. The rest (resize filter, processor cores, animated pages) waits under *Customize*.
 
-<img src="docs/done.png" alt="Four comics optimized to WebP: 135.1 MB down to 12.7 MB" width="760">
+<img src="docs/done.png" alt="Four comics optimized to WebP: 448.1 MB down to 30.3 MB" width="760">
 
-<sub>Screenshots rendered on Linux with made-up file names, from a debug build (hence the slow clock). The Windows window is the same.</sub>
+<sub>Screenshots rendered on Linux by the Screenshots workflow, with made-up comics: their plain grey test pages shrink more than real scans do. The Windows window is the same.</sub>
 
 ## Install
 

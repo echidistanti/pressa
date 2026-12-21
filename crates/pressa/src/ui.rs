@@ -31,6 +31,9 @@ pub const ACCENT_DIM: Color32 = Color32::from_rgb(0x1f, 0x2a, 0x45);
 const ACCENT_DIM_HOVER: Color32 = Color32::from_rgb(0x28, 0x36, 0x58);
 pub const ON_ACCENT: Color32 = Color32::WHITE;
 pub const DANGER: Color32 = Color32::from_rgb(0xff, 0x6e, 0x6e);
+/// The fill of a button that throws work away, and the same a step lighter under the pointer.
+const DANGER_DIM: Color32 = Color32::from_rgb(0x41, 0x25, 0x28);
+const DANGER_DIM_HOVER: Color32 = Color32::from_rgb(0x52, 0x2e, 0x31);
 /// A finished job.
 pub const SUCCESS: Color32 = Color32::from_rgb(0x4e, 0xc3, 0x8b);
 /// Something to look at that is not an error: an encoder that was not verified, a file that exists.
@@ -322,6 +325,8 @@ pub enum Kind {
     Soft,
     /// No background until hovered.
     Ghost,
+    /// An action that throws work away: red, so it is not taken for the safe answer.
+    Danger,
 }
 
 impl Kind {
@@ -331,6 +336,12 @@ impl Kind {
             Kind::Primary => (ON_ACCENT, ACCENT_FILL, ACCENT_FILL_HOVER, Stroke::NONE),
             Kind::Soft => (TEXT, FIELD, HOVER, Stroke::NONE),
             Kind::Ghost => (MUTED, Color32::TRANSPARENT, FIELD, Stroke::NONE),
+            Kind::Danger => (
+                DANGER,
+                DANGER_DIM,
+                DANGER_DIM_HOVER,
+                Stroke::new(1.0, DANGER),
+            ),
         }
     }
 }
@@ -369,6 +380,7 @@ pub fn pill(ui: &mut Ui, text: &str, kind: Kind, size: f32) -> Response {
     let pad = vec2(size * 0.95, size * 0.5);
     let (rect, resp) = ui.allocate_exact_size(galley.size() + pad * 2.0, Sense::click());
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), text));
+    keep_in_view(&resp);
     if ui.is_rect_visible(rect) {
         focus_ring(ui, &resp, FocusShape::Pill(rect));
         let enabled = ui.is_enabled();
@@ -413,6 +425,39 @@ pub fn button(ui: &mut Ui, text: &str, kind: Kind) -> Response {
     pill(ui, text, kind, T_BODY)
 }
 
+/// The width `pill` will take for `text` at `size`, to keep room for it before it is drawn.
+pub fn pill_width(ui: &Ui, text: &str, size: f32) -> f32 {
+    ui.painter()
+        .layout_no_wrap(text.to_owned(), FontId::proportional(size), TEXT)
+        .size()
+        .x
+        + size * 0.95 * 2.0
+}
+
+/// The width of a plain label of `text`, in the window's body text.
+pub fn label_width(ui: &Ui, text: &str) -> f32 {
+    ui.painter()
+        .layout_no_wrap(text.to_owned(), TextStyle::Body.resolve(ui.style()), TEXT)
+        .size()
+        .x
+}
+
+/// Moves on along a row so that what is added after takes exactly `width` at its right end. Rows are built in the
+/// order they are read, so the Tab key goes from left to right; what sits at the right is measured first.
+pub fn push_right(ui: &mut Ui, width: f32) {
+    let rest = ui.available_width() - width;
+    if rest > 0.0 {
+        ui.add_space(rest);
+    }
+}
+
+/// egui does not scroll to a control the Tab key reaches: a list or a long panel would leave it out of sight.
+pub fn keep_in_view(resp: &Response) {
+    if resp.gained_focus() {
+        resp.scroll_to_me(None);
+    }
+}
+
 /// A segmented control: one track split in equal parts, the chosen one filled. Each part is a radio button for a
 /// screen reader and a stop of the Tab key. Returns the part clicked.
 pub fn segmented(ui: &mut Ui, labels: &[&str], selected: usize) -> Option<usize> {
@@ -430,6 +475,7 @@ pub fn segmented(ui: &mut Ui, labels: &[&str], selected: usize) -> Option<usize>
         let resp = ui.interact(r, ui.scope_id().with(("segment", n)), Sense::click());
         let on = n == selected;
         resp.widget_info(|| WidgetInfo::selected(Role::RadioButton, enabled, on, label));
+        keep_in_view(&resp);
         focus_ring(ui, &resp, FocusShape::Round(r, 7));
         let hot = resp.hovered() && enabled;
         let (fill, stroke) = match (on, hot) {
@@ -519,6 +565,7 @@ pub fn preset_card(ui: &mut Ui, width: f32, name: &str, detail: &str, selected: 
             format!("{name}, {detail}"),
         )
     });
+    keep_in_view(&resp);
     if ui.is_rect_visible(rect) {
         focus_ring(ui, &resp, FocusShape::Round(rect, 10));
         let hot = resp.hovered();
@@ -555,6 +602,7 @@ pub fn preset_card(ui: &mut Ui, width: f32, name: &str, detail: &str, selected: 
 pub fn disclosure(ui: &mut Ui, label: &str, detail: &str, open: bool) -> Response {
     let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::click());
     resp.widget_info(|| WidgetInfo::selected(Role::Button, ui.is_enabled(), open, label));
+    keep_in_view(&resp);
     if ui.is_rect_visible(rect) {
         focus_ring(ui, &resp, FocusShape::Round(rect, 8));
         let hot = resp.hovered();
@@ -599,12 +647,13 @@ fn cross_lines(p: &Painter, c: Pos2, d: f32, stroke: Stroke) {
 }
 
 /// Size of the small round buttons: the default for a control on a desktop, 28 points.
-const SMALL_BUTTON: f32 = 28.0;
+pub const SMALL_BUTTON: f32 = 28.0;
 
 /// A round "x" to close something. `label` is what a screen reader says and what the tooltip shows.
 pub fn close(ui: &mut Ui, label: &str) -> Response {
     let (rect, resp) = ui.allocate_exact_size(vec2(SMALL_BUTTON, SMALL_BUTTON), Sense::click());
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), label));
+    keep_in_view(&resp);
     if ui.is_rect_visible(rect) {
         focus_ring(
             ui,
@@ -990,6 +1039,7 @@ mod tests {
             preset_card(ui, 200.0, "iPad", "2048 × 1536", false);
             disclosure(ui, "Customize", "Next to the originals", false);
             segmented(ui, &["JPEG", "WebP"], 1);
+            pill(ui, "Stop and Close", Kind::Danger, 14.5);
         });
         out.textures_delta.clear();
         let update = out
@@ -1017,6 +1067,7 @@ mod tests {
             (Role::RadioButton, "Kindle, 1264 × 1680"),
             (Role::RadioButton, "iPad, 2048 × 1536"),
             (Role::RadioButton, "WebP"),
+            (Role::Button, "Stop and Close"),
         ] {
             assert!(
                 found.iter().any(|(r, n)| *r == role && n == want),

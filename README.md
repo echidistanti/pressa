@@ -44,7 +44,7 @@ Changes to the engine are kept small on purpose, so that new versions of the ori
 - **Opens** ZIP, CBZ, RAR, CBR and image EPUB. RAR, CBR and EPUB come out as CBZ.
 - **Fits pages** to iPad, iPad Air, iPad Pro, Kindle, HD, Full HD, 4K or a custom size, or leaves the size alone. Pages are only ever scaled down.
 - **Writes** JPEG or WebP at the quality you choose, WebP lossless, AVIF, PNG, or keeps each page's own format. Animated GIF and WebP pages become animated WebP, timing kept.
-- **Works on a list.** Add files, whole folders with their subfolders (files an earlier run wrote there are left out), or paths pasted from a file manager. Each row shows its pages as they are done, then the size before and after. Stop at any moment, or close the window: finished files stay, unfinished ones are cleaned up.
+- **Works on a list.** Add files, whole folders with their subfolders (files an earlier run wrote there are left out), or paths pasted from a file manager. Each row shows its pages as they are done, then the size before and after. Stop at any moment, or close the window (Pressa asks first): finished files stay, unfinished ones are cleaned up and stay in the list for the next run.
 - **Leaves the originals alone.** The new file gets an ending (`_new` by default) or goes to a folder you choose. If a file with that name exists, Pressa skips it, replaces it or keeps both, as you prefer, and it refuses any setting that would write over an original.
 - **Remembers** your settings. The rest (resize filter, processor cores, animated pages) waits under *Customize*.
 
@@ -89,7 +89,7 @@ The same three lines with a newer version update it.
 | `Ctrl+Shift+O` | Add a folder |
 | `Ctrl+V` | Add the paths on the clipboard |
 | `Ctrl+Enter` | Optimize |
-| `Esc` | Stop |
+| `Esc` | Stop, after asking (a second `Esc` keeps going) |
 | `Ctrl +` / `Ctrl −` | Make the whole window larger or smaller (remembered) |
 
 On macOS every `Ctrl` is `⌘`. There the Finder copies a file's name rather than its path, so drag the comics in, or copy them with `⌥⌘C` (*Copy as Pathname*) before `⌘V`.

@@ -95,10 +95,19 @@ pub const OPTIMIZE: &str = "Optimize";
 pub const OPTIMIZE_TIP: &str = "Shrink every file not done yet (Ctrl+Enter)";
 #[cfg(target_os = "macos")]
 pub const OPTIMIZE_TIP: &str = "Shrink every file not done yet (\u{2318}Return)";
-pub const OPTIMIZING: &str = "Optimizing…";
 pub const STOP: &str = "Stop";
-pub const STOP_TIP: &str = "Stop after the pages in progress. Finished files stay. (Esc)";
+pub const STOP_TIP: &str = "Stop after the pages in progress. Finished files stay.";
 pub const STOPPING: &str = "Stopping…";
+pub const SETTINGS_LOCKED: &str = "The settings can be changed again when this run is over.";
+
+// The question asked when Esc is pressed or the window is closed during a run. The safe answer comes first.
+pub const KEEP_OPTIMIZING: &str = "Keep Optimizing";
+pub const STOP_TITLE: &str = "Stop Optimizing?";
+pub const STOP_BODY: &str =
+    "Files already done stay. The others go back to the list, ready for the next run.";
+pub const CLOSE_TITLE: &str = "Pressa Is Still Optimizing";
+pub const CLOSE_BODY: &str = "If you close the window, Pressa stops after the pages in progress. Files already done stay; the others are left as they were.";
+pub const STOP_AND_CLOSE: &str = "Stop and Close";
 
 pub const WAITING: &str = "Waiting";
 pub const SKIPPED: &str = "Skipped";

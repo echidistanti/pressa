@@ -9,7 +9,8 @@ use cbz_tools_optimizer_core::{
     format_size,
 };
 use eframe::egui::{
-    self, Align, Frame, Key, KeyboardShortcut, Layout, Margin, Modifiers, RichText, Stroke, Ui,
+    self, Align, Frame, Key, KeyboardShortcut, Layout, Margin, Modifiers, Rect, RichText, Stroke,
+    Ui, UiBuilder, vec2,
 };
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -29,8 +30,21 @@ pub struct App {
     notice: Option<String>,
     /// The window was asked to close during a run: it closes once the run has stopped.
     quit: bool,
+    /// A question open over the window before a run is stopped.
+    confirm: Option<Confirm>,
+    /// Height of what the bottom bar holds, and of its text on the left, as last drawn: the bar is sized before its
+    /// content is added, so it takes the height of the frame before.
+    bar_inner: f32,
+    status_h: f32,
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
+}
+
+/// Why a run might stop: Esc was pressed, or the window was asked to close.
+#[derive(Clone, Copy, PartialEq)]
+enum Confirm {
+    Stop,
+    Close,
 }
 
 /// What the last run did, for the bottom bar.
@@ -74,6 +88,9 @@ impl App {
             last: None,
             notice: None,
             quit: false,
+            confirm: None,
+            bar_inner: 34.0,
+            status_h: 0.0,
             tx,
             rx,
         };
@@ -217,6 +234,9 @@ impl App {
 
     fn shortcuts(&mut self, ctx: &egui::Context) {
         let typing = ctx.egui_wants_keyboard_input();
+        let asking = self.confirm.is_some();
+        // Esc is taken only while there is a run or a question; otherwise it is left to menus and fields.
+        let esc_is_ours = asking || self.run.is_some();
         let (folder, files, go, esc, pasted) = ctx.input_mut(|i| {
             let folder = i.consume_shortcut(&KeyboardShortcut::new(
                 Modifiers::COMMAND | Modifiers::SHIFT,
@@ -224,7 +244,7 @@ impl App {
             ));
             let files = i.consume_shortcut(&KeyboardShortcut::new(Modifiers::COMMAND, Key::O));
             let go = i.consume_shortcut(&KeyboardShortcut::new(Modifiers::COMMAND, Key::Enter));
-            let esc = i.key_pressed(Key::Escape);
+            let esc = esc_is_ours && i.consume_key(Modifiers::NONE, Key::Escape);
             let pasted: Vec<String> = i
                 .events
                 .iter()
@@ -238,6 +258,18 @@ impl App {
                 .collect();
             (folder, files, go, esc, pasted)
         });
+        if esc {
+            // Esc answers an open question with the safe answer. During a run it asks before stopping: a key
+            // pressed to close a tooltip or a menu should not end the work.
+            if asking {
+                self.confirm = None;
+            } else if !self.run.as_ref().is_some_and(Run::stopping) {
+                self.confirm = Some(Confirm::Stop);
+            }
+        }
+        if asking {
+            return;
+        }
         if folder {
             self.pick_folder();
         } else if files {
@@ -245,9 +277,6 @@ impl App {
         }
         if go {
             self.optimize();
-        }
-        if esc && self.run.is_some() {
-            self.stop();
         }
         // Text pasted into the ending field is for the field.
         if !typing {
@@ -294,43 +323,52 @@ impl App {
                     s::files_count(self.items.len()),
                     format_size(total)
                 )));
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui::button(ui, s::ADD_FOLDER, Kind::Soft)
-                        .on_hover_text(s::ADD_FOLDER_TIP)
-                        .clicked()
-                    {
-                        self.pick_folder();
-                    }
-                    if ui::button(ui, s::ADD_FILES, Kind::Soft)
-                        .on_hover_text(s::ADD_FILES_TIP)
-                        .clicked()
-                    {
-                        self.pick_files();
-                    }
-                    if !running
-                        && self.items.iter().any(|i| i.state.finished())
-                        && ui::button(ui, s::CLEAR_FINISHED, Kind::Ghost).clicked()
-                    {
-                        self.items.retain(|i| !i.state.finished());
-                    }
-                });
+                // The buttons sit at the right but are added left to right, the order they are read in.
+                let clear = !running && self.items.iter().any(|i| i.state.finished());
+                let gap = ui.spacing().item_spacing.x;
+                let mut width = ui::pill_width(ui, s::ADD_FILES, ui::T_BODY)
+                    + gap
+                    + ui::pill_width(ui, s::ADD_FOLDER, ui::T_BODY);
+                if clear {
+                    width += ui::pill_width(ui, s::CLEAR_FINISHED, ui::T_BODY) + gap;
+                }
+                ui::push_right(ui, width);
+                if clear && ui::button(ui, s::CLEAR_FINISHED, Kind::Ghost).clicked() {
+                    self.items.retain(|i| !i.state.finished());
+                }
+                if ui::button(ui, s::ADD_FILES, Kind::Soft)
+                    .on_hover_text(s::ADD_FILES_TIP)
+                    .clicked()
+                {
+                    self.pick_files();
+                }
+                if ui::button(ui, s::ADD_FOLDER, Kind::Soft)
+                    .on_hover_text(s::ADD_FOLDER_TIP)
+                    .clicked()
+                {
+                    self.pick_folder();
+                }
             });
             ui.add_space(10.0);
         }
         if let Some(note) = self.notice.clone() {
             ui::card(ui, ui::CARD, Stroke::new(1.0, ui::WARN), |ui| {
-                ui.horizontal(|ui| {
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if ui::close(ui, s::DISMISS)
-                            .on_hover_text(s::DISMISS)
-                            .clicked()
-                        {
-                            self.notice = None;
-                        }
-                        ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                            ui.add(egui::Label::new(RichText::new(note).color(ui::TEXT)).wrap());
-                        });
+                ui.horizontal_top(|ui| {
+                    // The text first and the button that closes it after, as they are read.
+                    let gap = ui.spacing().item_spacing.x;
+                    let w = (ui.available_width() - ui::SMALL_BUTTON - gap).max(80.0);
+                    ui.allocate_ui_with_layout(vec2(w, 0.0), Layout::top_down(Align::Min), |ui| {
+                        ui.set_width(w);
+                        let line = ui.text_style_height(&egui::TextStyle::Body);
+                        ui.add_space(((ui::SMALL_BUTTON - line) / 2.0).max(0.0));
+                        ui.add(egui::Label::new(RichText::new(note).color(ui::TEXT)).wrap());
                     });
+                    if ui::close(ui, s::DISMISS)
+                        .on_hover_text(s::DISMISS)
+                        .clicked()
+                    {
+                        self.notice = None;
+                    }
                 });
             });
             ui.add_space(10.0);
@@ -407,6 +445,14 @@ impl App {
 
     fn settings_panel(&mut self, ui: &mut Ui) {
         let running = self.run.is_some();
+        if running {
+            ui.label(
+                RichText::new(s::SETTINGS_LOCKED)
+                    .size(ui::T_CAPTION)
+                    .color(ui::TEXT),
+            );
+            ui.add_space(12.0);
+        }
         ui.add_enabled_ui(!running, |ui| {
             let set = &mut self.set;
             section(ui, s::SIZE);
@@ -430,17 +476,21 @@ impl App {
                 ui.add_space(4.0);
                 ui.horizontal(|ui| {
                     ui.label(s::WIDTH);
-                    ui.add(
-                        egui::DragValue::new(&mut set.custom_width)
-                            .range(1..=65535)
-                            .suffix(" px"),
+                    ui::keep_in_view(
+                        &ui.add(
+                            egui::DragValue::new(&mut set.custom_width)
+                                .range(1..=65535)
+                                .suffix(" px"),
+                        ),
                     );
                     ui.add_space(10.0);
                     ui.label(s::HEIGHT);
-                    ui.add(
-                        egui::DragValue::new(&mut set.custom_height)
-                            .range(1..=65535)
-                            .suffix(" px"),
+                    ui::keep_in_view(
+                        &ui.add(
+                            egui::DragValue::new(&mut set.custom_height)
+                                .range(1..=65535)
+                                .suffix(" px"),
+                        ),
                     );
                 });
             }
@@ -469,7 +519,9 @@ impl App {
             }
             if webp {
                 let mut lossless = set.format == OutputFormat::Webp;
-                if ui.checkbox(&mut lossless, s::WEBP_LOSSLESS).changed() {
+                let r = ui.checkbox(&mut lossless, s::WEBP_LOSSLESS);
+                ui::keep_in_view(&r);
+                if r.changed() {
                     set.format = if lossless {
                         OutputFormat::Webp
                     } else {
@@ -492,7 +544,7 @@ impl App {
             let applies = set.quality_applies();
             ui.add_enabled_ui(applies, |ui| {
                 ui.spacing_mut().slider_width = ui.available_width() - 64.0;
-                ui.add(egui::Slider::new(&mut set.quality, 1..=100));
+                ui::keep_in_view(&ui.add(egui::Slider::new(&mut set.quality, 1..=100)));
             });
             ui.label(ui::muted(if applies {
                 s::QUALITY_HELP
@@ -529,15 +581,15 @@ impl App {
         let set = &mut self.set;
         ui.add_space(6.0);
         section(ui, s::SAVE_TO);
-        if ui
-            .radio(set.out_dir.is_none(), s::NEXT_TO_ORIGINALS)
-            .clicked()
-        {
+        let next_to = ui.radio(set.out_dir.is_none(), s::NEXT_TO_ORIGINALS);
+        ui::keep_in_view(&next_to);
+        if next_to.clicked() {
             set.out_dir = None;
         }
         ui.horizontal(|ui| {
-            if ui.radio(set.out_dir.is_some(), s::ANOTHER_FOLDER).clicked() && set.out_dir.is_none()
-            {
+            let another = ui.radio(set.out_dir.is_some(), s::ANOTHER_FOLDER);
+            ui::keep_in_view(&another);
+            if another.clicked() && set.out_dir.is_none() {
                 choose = true;
             }
             if ui::button(ui, s::CHOOSE, Kind::Soft).clicked() {
@@ -557,6 +609,7 @@ impl App {
                 .desired_width(ui.available_width()),
         );
         ui::edit_menu(&suffix);
+        ui::keep_in_view(&suffix);
         ui.label(ui::muted(s::ending_example(&set.suffix)));
 
         ui.add_space(12.0);
@@ -620,8 +673,8 @@ impl App {
                 },
             );
         });
-        ui.checkbox(&mut set.anim_keep_smaller, s::ANIM_KEEP_SMALLER);
-        ui.checkbox(&mut set.anim_keyframes, s::ANIM_KEYFRAMES);
+        ui::keep_in_view(&ui.checkbox(&mut set.anim_keep_smaller, s::ANIM_KEEP_SMALLER));
+        ui::keep_in_view(&ui.checkbox(&mut set.anim_keyframes, s::ANIM_KEYFRAMES));
 
         ui.add_space(14.0);
         if ui::button(ui, s::RESET, Kind::Ghost).clicked() {
@@ -639,39 +692,95 @@ impl App {
 
     // ---- the bottom bar ----
 
-    fn action_bar(&mut self, ui: &mut Ui) {
+    /// What is happening on the left, the one action on the right. Returns the height it took.
+    fn action_bar(&mut self, ui: &mut Ui) -> f32 {
+        const SIZE: f32 = 15.0;
         let running = self.run.is_some();
         let stopping = self.run.as_ref().is_some_and(Run::stopping);
-        ui.horizontal(|ui| {
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if running {
-                    ui.add_enabled_ui(false, |ui| ui::pill(ui, s::OPTIMIZING, Kind::Primary, 15.0));
-                    ui.add_enabled_ui(!stopping, |ui| {
-                        let label = if stopping { s::STOPPING } else { s::STOP };
-                        if ui::pill(ui, label, Kind::Soft, 15.0)
-                            .on_hover_text(s::STOP_TIP)
-                            .clicked()
-                        {
-                            self.stop();
-                        }
-                    });
-                } else {
-                    let ok = self.can_optimize();
-                    ui.add_enabled_ui(ok, |ui| {
-                        if ui::pill(ui, s::OPTIMIZE, Kind::Primary, 15.0)
-                            .on_hover_text(s::OPTIMIZE_TIP)
-                            .clicked()
-                        {
-                            self.optimize();
-                        }
-                    });
-                }
-                ui.add_space(12.0);
-                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                    ui.vertical(|ui| self.status(ui));
-                });
+        let (label, kind, tip, enabled) = if running {
+            let label = if stopping { s::STOPPING } else { s::STOP };
+            (label, Kind::Soft, s::STOP_TIP, !stopping)
+        } else {
+            (
+                s::OPTIMIZE,
+                Kind::Primary,
+                s::OPTIMIZE_TIP,
+                self.can_optimize(),
+            )
+        };
+        let pill_w = ui::pill_width(ui, label, SIZE);
+        let w = (ui.available_width() - pill_w - 12.0).max(80.0);
+        // The text is given the height it had on the frame before, so the bar can centre it.
+        let status = ui.allocate_ui_with_layout(
+            vec2(w, self.status_h),
+            Layout::top_down(Align::Min),
+            |ui| {
+                ui.set_width(w);
+                self.status(ui);
+            },
+        );
+        let text_h = status.response.rect.height();
+        if (text_h - self.status_h).abs() > 0.5 {
+            self.status_h = text_h;
+            ui.ctx().request_repaint();
+        }
+        ui::push_right(ui, pill_w);
+        let resp = ui.add_enabled_ui(enabled, |ui| {
+            ui::pill(ui, label, kind, SIZE).on_hover_text(tip)
+        });
+        if resp.inner.clicked() {
+            if running {
+                self.stop();
+            } else {
+                self.optimize();
+            }
+        }
+        text_h.max(resp.inner.rect.height())
+    }
+
+    /// The question asked before a run is stopped by Esc or by closing the window. The safe answer comes first.
+    fn confirm_modal(&mut self, ctx: &egui::Context) {
+        let Some(ask) = self.confirm else {
+            return;
+        };
+        if self.run.is_none() {
+            // The run ended while the question was open: nothing is left to stop.
+            self.confirm = None;
+            if ask == Confirm::Close {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+            return;
+        }
+        let (title, body, yes) = match ask {
+            Confirm::Stop => (s::STOP_TITLE, s::STOP_BODY, s::STOP),
+            Confirm::Close => (s::CLOSE_TITLE, s::CLOSE_BODY, s::STOP_AND_CLOSE),
+        };
+        let (mut keep, mut stop) = (false, false);
+        let modal = egui::Modal::new(egui::Id::NULL.with("confirm")).show(ctx, |ui| {
+            ui.set_width(400.0);
+            ui.label(
+                RichText::new(title)
+                    .size(ui::T_TITLE)
+                    .strong()
+                    .color(ui::TEXT),
+            );
+            ui.add_space(6.0);
+            ui.add(egui::Label::new(RichText::new(body).color(ui::MUTED)).wrap());
+            ui.add_space(14.0);
+            ui.horizontal(|ui| {
+                keep = ui::button(ui, s::KEEP_OPTIMIZING, Kind::Primary).clicked();
+                stop = ui::button(ui, yes, Kind::Danger).clicked();
             });
         });
+        if stop {
+            self.confirm = None;
+            self.stop();
+            if ask == Confirm::Close {
+                self.quit = true;
+            }
+        } else if keep || modal.should_close() {
+            self.confirm = None;
+        }
     }
 
     fn status(&self, ui: &mut Ui) {
@@ -791,16 +900,24 @@ fn row(ui: &mut Ui, item: &Item, running: bool) -> bool {
     };
     ui::card(ui, ui::CARD, Stroke::NONE, |ui| {
         ui.horizontal(|ui| {
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if !running && ui::close(ui, s::REMOVE).on_hover_text(s::REMOVE).clicked() {
-                    remove = true;
-                }
-                ui.label(RichText::new(status).color(color));
-                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+            // Name, state, remove button: added in the order they are read, the name taking what is left.
+            let gap = ui.spacing().item_spacing.x;
+            let tail =
+                ui::label_width(ui, &status) + if running { 0.0 } else { gap + ui::SMALL_BUTTON };
+            let name_w = (ui.available_width() - tail - gap).max(40.0);
+            ui.allocate_ui_with_layout(
+                vec2(name_w, ui::SMALL_BUTTON),
+                Layout::left_to_right(Align::Center),
+                |ui| {
+                    ui.set_width(name_w);
                     ui.add(egui::Label::new(RichText::new(&name).color(ui::TEXT)).truncate())
                         .on_hover_text(item.key.as_str());
-                });
-            });
+                },
+            );
+            ui.label(RichText::new(status).color(color));
+            if !running && ui::close(ui, s::REMOVE).on_hover_text(s::REMOVE).clicked() {
+                remove = true;
+            }
         });
         let failed = matches!(item.state, State::Failed(_));
         let label = egui::Label::new(
@@ -831,10 +948,11 @@ fn section(ui: &mut Ui, title: &str) {
 }
 
 fn combo(ui: &mut Ui, id: &str, selected: &str, add: impl FnOnce(&mut Ui)) {
-    egui::ComboBox::from_id_salt(id)
+    let combo = egui::ComboBox::from_id_salt(id)
         .selected_text(selected)
         .width(ui.available_width())
         .show_ui(ui, add);
+    ui::keep_in_view(&combo.response);
 }
 
 fn exists_label(mode: &OverwriteMode) -> &'static str {
@@ -865,11 +983,12 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         // Closing mid-run would kill the core before it removes its work file, leaving a hidden partial file
-        // next to the comics: stop first, close when the core has returned.
+        // next to the comics. The window asks first; on yes it stops, and closes when the core has returned.
         if self.run.is_some() && ctx.input(|i| i.viewport().close_requested()) {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            self.stop();
-            self.quit = true;
+            if !self.quit {
+                self.confirm = Some(Confirm::Close);
+            }
         }
         self.pump();
         ui::track_input_mode(&ctx);
@@ -892,44 +1011,62 @@ impl eframe::App for App {
                     },
                 )
             });
-        egui::Panel::bottom("actions")
-            .frame(
-                Frame::new()
-                    .fill(ui::PANEL)
-                    .inner_margin(Margin::symmetric(16, 12)),
-            )
-            .show(ui, |ui| {
-                self.action_bar(ui);
-            });
-        egui::Panel::right("settings")
+        // The bar and the settings panel only keep their room here. What they hold is added after the list of files,
+        // because the Tab key follows the order things are added in: the files, then the settings, then the action,
+        // the order they are read in.
+        let bar = egui::Panel::bottom("actions")
+            .exact_size(self.bar_inner + 24.0)
+            .resizable(false)
+            .frame(Frame::new().fill(ui::PANEL))
+            .show(ui, |_| {})
+            .response
+            .rect;
+        let side = egui::Panel::right("settings")
             .exact_size(SIDE_WIDTH)
             .resizable(false)
-            .frame(Frame::new().fill(ui::PANEL).inner_margin(Margin {
-                left: 16,
-                right: 4,
-                top: 14,
-                bottom: 14,
-            }))
-            .show(ui, |ui| {
-                // The scroll bar floats over the content, so the content keeps a gutter for it.
-                egui::ScrollArea::vertical()
-                    .auto_shrink(false)
-                    .show(ui, |ui| {
-                        Frame::new()
-                            .inner_margin(Margin {
-                                left: 0,
-                                right: 14,
-                                top: 0,
-                                bottom: 0,
-                            })
-                            .show(ui, |ui| self.settings_panel(ui));
-                    });
-            });
+            .frame(Frame::new().fill(ui::PANEL))
+            .show(ui, |_| {})
+            .response
+            .rect;
         let central = egui::CentralPanel::default()
             .frame(Frame::new().fill(ui::BG).inner_margin(Margin::same(16)))
             .show(ui, |ui| {
                 self.files_panel(ui);
             });
+        let mut side_ui = ui.new_child(
+            UiBuilder::new()
+                .id_salt("settings")
+                .max_rect(Rect::from_min_max(
+                    side.min + vec2(16.0, 14.0),
+                    side.max - vec2(4.0, 14.0),
+                ))
+                .layout(Layout::top_down(Align::Min)),
+        );
+        // The scroll bar floats over the content, so the content keeps a gutter for it.
+        egui::ScrollArea::vertical()
+            .auto_shrink(false)
+            .show(&mut side_ui, |ui| {
+                Frame::new()
+                    .inner_margin(Margin {
+                        left: 0,
+                        right: 14,
+                        top: 0,
+                        bottom: 0,
+                    })
+                    .show(ui, |ui| self.settings_panel(ui));
+            });
+        let mut bar_ui = ui.new_child(
+            UiBuilder::new()
+                .id_salt("actions")
+                .max_rect(bar.shrink2(vec2(16.0, 12.0)))
+                .layout(Layout::left_to_right(Align::Center)),
+        );
+        let used = self.action_bar(&mut bar_ui);
+        if (used - self.bar_inner).abs() > 0.5 {
+            self.bar_inner = used;
+            ctx.request_repaint();
+        }
+        self.confirm_modal(&ctx);
         if ctx.input(|i| !i.raw.hovered_files.is_empty()) {
             let rect = central.response.rect.shrink(8.0);
             let p = ctx.layer_painter(egui::LayerId::new(

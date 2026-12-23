@@ -4,7 +4,10 @@ name: Release
 # draft release: pressa.exe in a 7z, the per-user installer, the AppImage with the .zsync file that lets Gear
 # Lever and AppImageUpdate find the next release, and Pressa.app in a zip for Apple Silicon. GitHub's Apple Silicon
 # machines are often all busy, so the draft does not wait for the Mac: that job attaches its zip once the draft
-# exists, even after it is published. If it is cancelled for lack of a machine, "Re-run failed jobs" builds it again. The draft is published by hand, after trying the files, and the
+# exists, even after it is published. If it is cancelled for lack of a machine, "Re-run failed jobs" builds it again,
+# or a new run with "only_macos" builds the Mac zip alone from the tag of a release already published and attaches it.
+# The Mac job asks for macos-15 rather than macos-latest: a second queue when the first one has no machine free.
+# The draft is published by hand, after trying the files, and the
 # tag is made on the built commit then. No tag trigger: publishing would start a second build that rewrites the
 # files just published. The notes come from .github/release-notes.md.
 on:
@@ -13,6 +16,10 @@ on:
       tag:
         description: "Tag of the release (e.g. v0.1.0)"
         required: true
+      only_macos:
+        description: "Only the Mac zip, built from this tag and attached to its release, already published"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -22,6 +29,7 @@ env:
 
 jobs:
   windows:
+    if: ${{ !inputs.only_macos }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -54,6 +62,7 @@ jobs:
             pressa-*-windows-x64-setup.exe
 
   linux:
+    if: ${{ !inputs.only_macos }}
     runs-on: ubuntu-22.04
     env:
       SYSTEM_DEPS_DAV1D_BUILD_INTERNAL: always
@@ -85,13 +94,18 @@ jobs:
 
   macos:
     needs: draft
-    runs-on: macos-latest
+    # After the draft, or alone with only_macos, when the other jobs are skipped.
+    if: ${{ !cancelled() && (inputs.only_macos || needs.draft.result == 'success') }}
+    runs-on: macos-15
     env:
       SYSTEM_DEPS_DAV1D_BUILD_INTERNAL: always
       SYSTEM_DEPS_DAV1D_LINK: static
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # A release already published keeps the files built from its tag.
+          ref: ${{ inputs.only_macos && inputs.tag || github.sha }}
       - uses: dtolnay/rust-toolchain@stable
       - name: Install build tools
         run: brew install meson ninja
@@ -103,6 +117,7 @@ jobs:
           gh release upload "$TAG" dist/*.zip --clobber
 
   draft:
+    if: ${{ !inputs.only_macos }}
     needs: [windows, linux]
     runs-on: ubuntu-latest
     env:

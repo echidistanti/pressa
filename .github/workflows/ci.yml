@@ -57,7 +57,8 @@ jobs:
   # Apple Silicon. dav1d is built from its own sources and linked in, as on Linux; Meson and Ninja come from Homebrew.
   # The app is packed and started, and a screenshot of its window is kept with the zip for a week.
   macos:
-    runs-on: macos-latest
+    # macos-15 rather than macos-latest, as in the release: another queue, after days with no machine free in that one.
+    runs-on: macos-15
     env:
       SYSTEM_DEPS_DAV1D_BUILD_INTERNAL: always
       SYSTEM_DEPS_DAV1D_LINK: static

@@ -134,6 +134,8 @@ jobs:
   # more than the build.
   macos-attach:
     needs: macos
+    # Without this a job skipped further up (the draft, with only_macos) would skip this one too.
+    if: ${{ !cancelled() && needs.macos.result == 'success' }}
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}

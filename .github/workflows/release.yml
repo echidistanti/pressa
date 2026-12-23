@@ -6,7 +6,7 @@ name: Release
 # machines are often all busy, so the draft does not wait for the Mac: that job attaches its zip once the draft
 # exists, even after it is published. If it is cancelled for lack of a machine, "Re-run failed jobs" builds it again,
 # or a new run with "only_macos" builds the Mac zip alone from the tag of a release already published and attaches it.
-# The Mac job asks for macos-15 rather than macos-latest: a second queue when the first one has no machine free.
+# The Mac job runs on the Mac mini at home, registered as a self-hosted runner, so it needs it on and logged in.
 # The draft is published by hand, after trying the files, and the
 # tag is made on the built commit then. No tag trigger: publishing would start a second build that rewrites the
 # files just published. The notes come from .github/release-notes.md.
@@ -96,25 +96,51 @@ jobs:
     needs: draft
     # After the draft, or alone with only_macos, when the other jobs are skipped.
     if: ${{ !cancelled() && (inputs.only_macos || needs.draft.result == 'success') }}
-    runs-on: macos-15
+    # The Mac mini at home, registered as a runner of this repository: GitHub's own Apple Silicon machines went days
+    # without one free. It is reached only by this job, which only someone with write access can start.
+    runs-on: [self-hosted, macOS, ARM64]
     env:
       SYSTEM_DEPS_DAV1D_BUILD_INTERNAL: always
       SYSTEM_DEPS_DAV1D_LINK: static
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
           # A release already published keeps the files built from its tag.
           ref: ${{ inputs.only_macos && inputs.tag || github.sha }}
+      - name: Build tools
+        # Installed once, in the user's own folders and with no administrator rights: rustup for Rust, uv for Meson,
+        # Ninja and pkg-config. The Xcode command line tools are the only thing the Mac must already have.
+        run: |
+          export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
+          command -v rustup > /dev/null ||
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          command -v uv > /dev/null || curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh
+          for tool in meson ninja pkgconf; do uv tool install --quiet "$tool"; done
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - uses: dtolnay/rust-toolchain@stable
-      - name: Install build tools
-        run: brew install meson ninja
       - name: Build
         run: cargo build --release --locked -p pressa
-      - name: Pack the app and attach it to the release
-        run: |
-          packaging/macos/build-app.sh "${TAG#v}" target/release/pressa dist
-          gh release upload "$TAG" dist/*.zip --clobber
+      - name: Pack the app
+        run: packaging/macos/build-app.sh "${TAG#v}" target/release/pressa dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/*.zip
+          retention-days: 7
+
+  # The zip goes to the release from one of GitHub's Linux machines, which have the gh tool; the Mac needs nothing
+  # more than the build.
+  macos-attach:
+    needs: macos
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos
+      - run: gh release upload "$TAG" ./*.zip --clobber --repo "$GITHUB_REPOSITORY"
 
   draft:
     if: ${{ !inputs.only_macos }}

@@ -108,14 +108,15 @@ jobs:
           # A release already published keeps the files built from its tag.
           ref: ${{ inputs.only_macos && inputs.tag || github.sha }}
       - name: Build tools
-        # Installed once, in the user's own folders and with no administrator rights: rustup for Rust, uv for Meson,
-        # Ninja and pkg-config. The Xcode command line tools are the only thing the Mac must already have.
+        # Installed once, in the user's own folders and with no administrator rights: rustup for Rust, uv for CMake
+        # (libjpeg-turbo), Meson, Ninja and pkg-config (dav1d). The Xcode command line tools are the only thing the
+        # Mac must already have.
         run: |
           export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
           command -v rustup > /dev/null ||
             curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
           command -v uv > /dev/null || curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh
-          for tool in meson ninja pkgconf; do uv tool install --quiet "$tool"; done
+          for tool in cmake meson ninja pkgconf; do uv tool install --quiet "$tool"; done
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - uses: dtolnay/rust-toolchain@stable

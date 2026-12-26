@@ -33,8 +33,8 @@ How much smaller depends on the scans. The original project reports a whole libr
 | --- | --- |
 | Engine, `crates/core` | From cbz-tools-optimizer 0.3.2, with two changes: lossy WebP output, and *Keep* re-encodes lossy WebP pages as lossy WebP (the original made them lossless, and larger). |
 | Command-line tool, `crates/cli` | From the original, plus the `webp-lossy` format. |
-| Windows GUI (GPUI Kit) and its launcher | Removed. The launcher existed to unpack `dav1d.dll` at run time; dav1d is now linked into the program. |
-| `crates/pressa` | New: the desktop app, in [egui](https://github.com/emilk/egui). |
+| Windows GUI and its launcher | Removed. Pressa's window uses the same library but shares no code with it. The launcher existed to unpack `dav1d.dll` at run time; dav1d is now linked into the program. |
+| `crates/pressa` | New: the desktop app, in [GPUI](https://gpui.rs) with [GPUI Kit](https://gpui-kit.com). |
 | Packaging | New: Windows installer and portable 7z, Linux AppImage with update information. |
 
 Changes to the engine are kept small on purpose, so that new versions of the original can be merged in. All the credit for resizing and encoding speed goes to cbz-tools.
@@ -44,7 +44,7 @@ Changes to the engine are kept small on purpose, so that new versions of the ori
 - **Opens** ZIP, CBZ, RAR, CBR and image EPUB. RAR, CBR and EPUB come out as CBZ.
 - **Fits pages** to iPad, iPad Air, iPad Pro, Kindle, HD, Full HD, 4K or a custom size, or leaves the size alone. Pages are only ever scaled down.
 - **Writes** JPEG or WebP at the quality you choose, WebP lossless, AVIF, PNG, or keeps each page's own format. Animated GIF and WebP pages become animated WebP, timing kept.
-- **Works on a list.** Add files, whole folders with their subfolders (files an earlier run wrote there are left out), or paths pasted from a file manager. Each row shows its pages as they are done, then the size before and after. Stop at any moment, or close the window (Pressa asks first): finished files stay, unfinished ones are cleaned up and stay in the list for the next run.
+- **Works on a list.** Add files, whole folders with their subfolders (files an earlier run wrote there are left out), files dropped on the window, or paths pasted from a file manager. Each row shows its pages as they are done, then the size before and after. Stop at any moment, or close the window (Pressa asks first): finished files stay, unfinished ones are cleaned up and stay in the list for the next run.
 - **Leaves the originals alone.** The new file gets an ending (`_new` by default) or goes to a folder you choose. If a file with that name exists, Pressa skips it, replaces it or keeps both, as you prefer, and it refuses any setting that would write over an original.
 - **Remembers** your settings. The rest (resize filter, processor cores, animated pages) waits under *Customize*.
 
@@ -63,7 +63,7 @@ Download from the [latest release](https://github.com/echidistanti/pressa/releas
 | `pressa-<version>-macos-arm64.zip` | `Pressa.app` for Macs with Apple Silicon (M1 and later). Unzip it and move the app to *Applications*. No update notice on macOS: download the next release by hand. |
 | `pressa-<version>-linux-x86_64.AppImage` | One file for Linux x86-64. `chmod +x` it and run it. It carries its update information, so Gear Lever, AppImageUpdate and similar tools see new releases and download only what changed (the `.zsync` file beside it is what they read). A Torchio AppImage finds Pressa as its update. |
 
-**Requirements.** Windows 11, 64-bit (Windows 10 may work; not checked). Linux x86-64 with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 or later), X11 or Wayland, OpenGL 3.3 (Mesa is fine), and `xdg-desktop-portal` for the file dialogs, which every mainstream desktop has. AppImages need FUSE 2 (`libfuse2`), or start it with `--appimage-extract-and-run`. macOS 11 or newer on Apple Silicon; Intel Macs are not supported.
+**Requirements.** Windows 11, 64-bit, with a Direct3D 11 graphics driver (Windows 10 may work; not checked). Linux x86-64 with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 or later), X11 or Wayland, a graphics driver with Vulkan or, failing that, OpenGL (Mesa has both), and `xdg-desktop-portal` for the file dialogs, which every mainstream desktop has. AppImages need FUSE 2 (`libfuse2`), or start it with `--appimage-extract-and-run`. macOS 12 or newer on Apple Silicon, drawn with Metal; Intel Macs are not supported.
 
 Pressa is not code signed, so Windows SmartScreen may ask you to confirm: *More info → Run anyway*. On macOS the first start is refused: open *System Settings → Privacy & Security*, scroll to the line about Pressa and press *Open Anyway*. That is needed once for each version.
 
@@ -79,7 +79,7 @@ The same three lines with a newer version update it.
 
 ## Using it
 
-1. **Add comics:** *Add Files…*, *Add Folder…*, paste paths you copied in your file manager, drop files on the window (not under native Wayland, see [Troubleshooting](#troubleshooting)), or pass them on the command line.
+1. **Add comics:** *Add Files…*, *Add Folder…*, paste paths you copied in your file manager, drop files or folders anywhere on the window (on Linux both under X11 and under Wayland), or pass them on the command line.
 2. **Choose a page size and a format.** Unsure? JPEG at 85 is the original project's default and opens everywhere; WebP at 85 makes smaller files if your reader opens WebP.
 3. **Optimize.** Each file shows its progress and then what it saved.
 
@@ -92,7 +92,7 @@ The same three lines with a newer version update it.
 | `Esc` | Stop, after asking (a second `Esc` keeps going) |
 | `Ctrl +` / `Ctrl −` | Make the whole window larger or smaller (remembered) |
 
-On macOS every `Ctrl` is `⌘`. There the Finder copies a file's name rather than its path, so drag the comics in, or copy them with `⌥⌘C` (*Copy as Pathname*) before `⌘V`.
+`Ctrl 0` goes back to the normal size. On macOS every `Ctrl` is `⌘`.
 
 ### Which format
 
@@ -119,22 +119,25 @@ The settings are one file: `%APPDATA%\pressa\settings.json` on Windows, `~/.conf
 
 ## What I have tested
 
-- **Linux:** the automated tests, and the release AppImage under a virtual display on a two-core machine: adding files and folders, converting four 34 MB test comics (135.1 MB → 22.7 MB in JPEG, in 7.6 seconds), lossy WebP, a damaged file failing with its reason, Stop, the shortcuts, and the update information. Then the release AppImage on my own Linux desktop: it works.
-- **Windows:** built and packaged by GitHub Actions on every push. *Not yet tried on a real machine.*
+The engine is the one of the releases up to 0.4.0. The window was rewritten after 0.4.0, from egui to GPUI, and this version of it has been tried only on GitHub's machines, without a screen: *nobody has used it on a real desktop yet*.
+
+- **Linux:** the automated tests, which also drive the window with keys and clicks; the window under a virtual X display, compared picture by picture with the one of 0.4.0 (adding files, all the settings, optimizing four made-up comics, a damaged file failing with its reason, the question before stopping, the zoom); and in a Wayland session (sway), where two files are dragged onto it from another program. GNOME, KDE and COSMIC have not been tried. The AppImage is started on every push.
+- **Windows:** built and started by GitHub Actions on every push. *Not yet tried on a real machine.*
 - **macOS:** built, tested and started by GitHub Actions on Apple Silicon on every push. *Not yet tried on a real Mac.*
 
 ## Troubleshooting
 
-- **Dropping files on the window does nothing (Linux).** Under Wayland the window library does not receive dropped files; only X11 does. Use *Add Files…*, or copy the files in your file manager and press `Ctrl+V` in Pressa. To get dropping back, start Pressa with `PRESSA_X11=1`, which opens it through XWayland (on COSMIC such windows have been seen to flash now and then).
+- **The window does not open (Linux).** It needs a working Vulkan or OpenGL driver: on most systems that is Mesa (`mesa-vulkan-drivers` on Ubuntu and Fedora). Start Pressa from a terminal to read what is missing.
 - **macOS says Pressa cannot be opened, or that Apple could not verify it.** Pressa has no Apple developer signature: use *Open Anyway* as described in [Install](#install), or download it with `curl`. If macOS says the app is damaged instead, the zip was unpacked by something that dropped its signature: unpack it with the Finder, or run `xattr -dr com.apple.quarantine /Applications/Pressa.app`.
 - **A file fails.** Its row says why, in the engine's words. Damaged archives, and archives that are not really what their extension says, are the usual cause.
 - **The AppImage does not start.** Install `libfuse2` (`libfuse2t64` on Ubuntu 24.04), or run it with `--appimage-extract-and-run`. If the file dialogs never open, install your desktop's `xdg-desktop-portal`.
 
 ## Building from source
 
-You need Rust (stable), CMake and NASM for libjpeg-turbo; SVT-AV1 is fetched prebuilt by its crate. dav1d comes either from the system (`libdav1d-dev` or `dav1d-devel`) or from its own sources, which needs Meson and Ninja:
+You need Rust (stable), CMake and NASM for libjpeg-turbo; SVT-AV1 is fetched prebuilt by its crate. dav1d comes either from the system (`libdav1d-dev` or `dav1d-devel`) or from its own sources, which needs Meson and Ninja. On Linux the window needs the headers of Wayland, X11 and fontconfig, as in the first line; on macOS the Xcode command line tools are enough:
 
 ```sh
+sudo apt install libwayland-dev libxkbcommon-x11-dev libx11-xcb-dev libfontconfig-dev   # Ubuntu, Debian
 cargo run -p pressa                                   # debug build, with the system's dav1d
 cargo test -p pressa -p cbz-tools-optimizer-core
 SYSTEM_DEPS_DAV1D_BUILD_INTERNAL=always SYSTEM_DEPS_DAV1D_LINK=static \
@@ -146,7 +149,7 @@ cargo run -p cbz-tools-optimizer-cli -- --help         # the command-line tool
 
 On Windows use the MSVC toolchain; `scripts/windows-dav1d.ps1` sets up dav1d with vcpkg, as the release workflow does. On macOS, `brew install meson ninja` and build dav1d from its sources as above, so the app does not depend on Homebrew's library.
 
-**Releases are built by GitHub.** `ci.yml` builds `pressa.exe`, the AppImage and the Mac app and runs the tests on every push. `release.yml`, started by hand with a tag name, builds the 7z, the [Inno Setup](https://jrsoftware.org/isinfo.php) installer, the AppImage with its `.zsync` and the zipped Mac app, and leaves them in a draft release that is published by hand.
+**Releases are built by GitHub.** `ci.yml` builds `pressa.exe`, the AppImage and the Mac app, runs the tests and starts the three of them on every push. `release.yml`, started by hand with a tag name, builds the 7z, the [Inno Setup](https://jrsoftware.org/isinfo.php) installer, the AppImage with its `.zsync` and the zipped Mac app, and leaves them in a draft release that is published by hand.
 
 ## Project layout
 
@@ -162,4 +165,4 @@ On Windows use the MSVC toolchain; `scripts/windows-dav1d.ps1` sets up dav1d wit
 
 ## Credits and license
 
-MIT, see [LICENSE](LICENSE): © 2026 [cbz-tools](https://github.com/cbz-tools) for cbz-tools-optimizer, © 2026 echidistanti for Pressa. The codecs linked into the program (libjpeg-turbo, libwebp, SVT-AV1, dav1d) and their licenses are listed in [THIRDPARTY_LICENSES.md](THIRDPARTY_LICENSES.md).
+MIT, see [LICENSE](LICENSE): © 2026 [cbz-tools](https://github.com/cbz-tools) for cbz-tools-optimizer, © 2026 echidistanti for Pressa. The window is drawn by [GPUI](https://gpui.rs) with [GPUI Kit](https://gpui-kit.com), both Apache-2.0, and a few icons of [Lucide](https://lucide.dev) (ISC). These, the codecs linked into the program (libjpeg-turbo, libwebp, SVT-AV1, dav1d) and their licenses are listed in [THIRDPARTY_LICENSES.md](THIRDPARTY_LICENSES.md).

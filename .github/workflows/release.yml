@@ -77,7 +77,10 @@ jobs:
           }
       - uses: dtolnay/rust-toolchain@stable
       - name: Install build tools
-        run: sudo apt-get update && sudo apt-get install -y nasm meson ninja-build zsync
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nasm meson ninja-build zsync \
+            libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libfontconfig-dev
       - name: Build
         run: cargo build --release --locked -p pressa
       - name: Pack the AppImage

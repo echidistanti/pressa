@@ -780,6 +780,8 @@ pub fn drop_target(
         .border_2()
         .border_color(col(brand::ACCENT))
         .bg(col(brand::ACCENT_DIM).opacity(0.92))
+        // GPUI looks at the style for the group only on an element that listens to something itself.
+        .drag_over::<ExternalPaths>(|s, _, _, _| s)
         .group_drag_over::<ExternalPaths>(DROP_GROUP, |s| s.visible())
         .child(text(label, T_HEADING, TEXT));
     el.relative()

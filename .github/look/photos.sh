@@ -94,7 +94,33 @@ wheel 40; rest; snap customize-end
 stop
 start '{ "customize_open": true, "suffix": "a/b" }' "$comics/The Paper Moon.cbz"
 wheel 40; rest; snap problem
+xdotool mousemove 880 211; sleep 0.3; xdotool click 1; sleep 1; snap menu-exists
+xdotool key Escape; sleep 0.5
+xdotool mousemove 800 111; sleep 0.3; xdotool click 3; sleep 1; snap menu-edit
+xdotool key Escape; sleep 0.5
+xdotool mousemove 800 111; sleep 0.3; xdotool click 1; sleep 0.5; snap field-typing
 stop
+start '{ "size": "Custom", "custom_width": 1200, "custom_height": 1920 }'
+xdotool mousemove 803 436; sleep 0.3; xdotool mousedown 1; sleep 0.2; for x in 810 820 830 840 853; do xdotool mousemove $x 436; sleep 0.1; done; xdotool mouseup 1
+rest; snap number-dragged
+xdotool mousemove 803 436; sleep 0.3; xdotool click 1; sleep 0.8; snap number-typing
+xdotool type --delay 80 900; sleep 0.5; xdotool key Return; rest; snap number-typed
+stop
+
+# Closed during a run: it asks, and on "Stop and Close" it leaves by itself with nothing half done beside the comics.
+start "{ $w }" "${four[@]}"
+xdotool keydown ctrl; sleep 0.2; xdotool key Return; sleep 0.2; xdotool keyup ctrl
+sleep 2; xdotool windowquit "$id"; rest; snap ask-close
+xdotool key Tab; sleep 0.3; xdotool key Tab; sleep 0.3; snap ask-close-focus
+xdotool key Return; sleep 0.3; snap closing
+{
+    for t in $(seq 1 60); do kill -0 "$pid" 2> /dev/null || break; sleep 0.5; done
+    kill -0 "$pid" 2> /dev/null && echo "still running after 30 s" || echo "gone after about $((t / 2)) s"
+    echo "beside the comics:"; ls -A "$comics"
+    echo "settings:"; cat "$conf"
+} > "$out/close.txt"
+stop
+rm -f "$comics"/*_new*.cbz
 
 start "{ $w }" "${four[@]}"
 xdotool keydown ctrl; sleep 0.2; xdotool key Return; sleep 0.2; xdotool keyup ctrl

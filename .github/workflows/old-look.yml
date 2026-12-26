@@ -1,6 +1,6 @@
 name: Old look
 
-# Temporary: photographs of the last release, in every state, to hold the new window against. Removed before the merge.
+# Temporary: photographs of the last release, in every state (menus, numbers and closing too), to hold the new window against. Removed before the merge.
 on:
   push:
     branches: [gpui]

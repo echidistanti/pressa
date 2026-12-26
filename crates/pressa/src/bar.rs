@@ -30,7 +30,7 @@ impl Pressa {
             )
         };
         let action = widgets::pill("action", label, kind, 15.0, enabled, window, cx)
-            .tooltip(tip(about))
+            .when(enabled, |b| b.tooltip(tip(about)))
             .on_click(cx.listener(move |app, _, window, cx| {
                 if running {
                     app.stop(cx);

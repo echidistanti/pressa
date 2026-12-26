@@ -43,9 +43,14 @@ impl Pressa {
             .child(div().flex().gap(u(8.0)).mt(u(20.0)).child(keep).child(stop))
             // The Tab key goes round inside the question.
             .focus_trap("question", &self.question_focus);
+        let behind = div().id("behind-question");
+        let me = cx.weak_entity();
+        // It lies over the whole window, so it takes the files dropped meanwhile in its place.
+        let behind = skin::drop_zone(behind, move |files, _, cx| {
+            me.update(cx, |app, cx| app.add(files, cx)).ok();
+        });
         Some(
-            div()
-                .id("behind-question")
+            behind
                 .absolute()
                 .inset_0()
                 .occlude()

@@ -242,8 +242,12 @@ pub fn preset_card(
     } else {
         (FIELD, HOVER)
     };
-    // The outline is always there, in the colour of the fill when it is not to be seen, so nothing moves.
-    let edge = if selected { ACCENT } else { fill };
+    // The outline is always there, unseen when the card is not the chosen one, so nothing moves.
+    let edge = if selected {
+        col(ACCENT)
+    } else {
+        transparent_black()
+    };
     control(
         id,
         Role::RadioButton,
@@ -265,12 +269,9 @@ pub fn preset_card(
     .gap(u(1.0))
     .rounded(u(10.0))
     .border(px(1.5))
-    .border_color(col(edge))
+    .border_color(edge)
     .bg(col(fill))
-    .hover(move |s| {
-        s.bg(col(hover))
-            .border_color(col(if selected { ACCENT } else { hover }))
-    })
+    .hover(move |s| s.bg(col(hover)))
     .child(
         skin::text(name, T_BODY, if selected { ACCENT_TEXT } else { TEXT })
             .w_full()

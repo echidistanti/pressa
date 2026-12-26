@@ -96,13 +96,14 @@ pub fn pill(
         Kind::Danger => (DANGER, col(DANGER_DIM), DANGER_DIM_HOVER),
     };
     let edge = if kind == Kind::Danger { 1.0 } else { 0.0 };
-    // GPUI cuts a half pixel of padding, so the two halves are whole numbers.
-    let pad = size * 0.5;
+    // GPUI cuts a part of a pixel off a padding, so the two of them are whole numbers.
+    let above = (size * 0.5).round();
+    let below = size.ceil() - above;
     control(id, Role::Button, text, enabled, 995.0, window, cx)
         .flex_shrink_0()
         .px(u(size * 0.95 - edge))
-        .pt(u(pad.ceil() - edge))
-        .pb(u(pad.floor() - edge))
+        .pt(u(above - edge))
+        .pb(u(below - edge))
         .rounded_full()
         .when(kind == Kind::Danger, |b| {
             b.border_1().border_color(col(DANGER))
@@ -259,8 +260,9 @@ pub fn preset_card(
     .flex_none()
     .w(u(CARD_WIDTH))
     .px(u(11.0))
-    .py(u(8.0))
-    .gap(u(2.0))
+    .pt(u(8.0))
+    .pb(u(9.0))
+    .gap(u(1.0))
     .rounded(u(10.0))
     .border(px(1.5))
     .border_color(col(edge))

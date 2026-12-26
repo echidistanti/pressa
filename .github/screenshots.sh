@@ -60,7 +60,7 @@ export WAYLAND_DISPLAY; WAYLAND_DISPLAY="$(cd "$XDG_RUNTIME_DIR" && ls -d waylan
 wayvnc 127.0.0.1 5900 &
 sleep 1
 
-press() { vncdo -s 127.0.0.1::5900 key "$1"; }
+keys() { vncdo -s 127.0.0.1::5900 pause 0.5 "$@" pause 0.3; }
 # Prima di ogni scatto il puntatore va in un angolo vuoto, così niente resta evidenziato; grim non lo disegna.
 shot() { vncdo -s 127.0.0.1::5900 move 690 300; sleep "${2:-1.5}"; grim "$out/$1.png"; }
 
@@ -70,15 +70,16 @@ sleep 12
 pgrep -x pressa > /dev/null || { echo "Pressa non è partita" >&2; exit 1; }
 shot ready
 
-press ctrl-enter
+# Ctrl tenuto a parte, altrimenti i tasti arrivano tutti insieme e la finestra non li vede.
+keys keydown ctrl pause 0.2 key enter pause 0.2 keyup ctrl
 # Tre scatti a metà lavoro, per scegliere quello con un file finito, uno in corso e gli altri in attesa.
 shot working-a 3
 shot working-b 3
 shot working-c 3
 # Esc durante il lavoro chiede prima di fermarlo; un secondo Esc tiene il lavoro.
-press esc
+keys key esc
 shot ask-stop 1
-press esc
+keys key esc
 shot kept 1
 
 # Finito quando ci sono i quattro file nuovi: Pressa scrive su un file nascosto e gli dà il nome solo alla fine.

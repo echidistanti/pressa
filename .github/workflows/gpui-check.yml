@@ -30,6 +30,35 @@ jobs:
           sudo apt-get install -y nasm meson ninja-build libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libfontconfig-dev
       - run: cargo check --locked --tests -p pressa
       - run: cargo test --locked -p pressa
+  # The same on an Intel Mac: GitHub's Apple Silicon machines, which ci.yml asks for, are often all taken.
+  mac:
+    runs-on: macos-15-intel
+    env:
+      SYSTEM_DEPS_DAV1D_BUILD_INTERNAL: always
+      SYSTEM_DEPS_DAV1D_LINK: static
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - run: brew install meson ninja nasm
+      - run: cargo test --locked -p pressa
+      - run: cargo build --locked -p pressa
+      - name: Start it
+        run: |
+          target/debug/pressa &
+          pid=$!
+          sleep 15
+          screencapture -x "$RUNNER_TEMP/window.png" || true
+          kill -0 "$pid"
+          kill "$pid"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-look
+          path: ${{ runner.temp }}/window.png
+          if-no-files-found: ignore
   # The window drawn without a graphics card on a virtual display, to look at.
   look:
     runs-on: ubuntu-24.04

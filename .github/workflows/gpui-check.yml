@@ -29,6 +29,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y nasm meson ninja-build libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libfontconfig-dev
       - run: cargo check --locked --tests -p pressa
+      - run: cargo test --locked -p pressa
   # The window drawn without a graphics card on a virtual display, to look at.
   look:
     runs-on: ubuntu-24.04
@@ -45,20 +46,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y nasm meson ninja-build libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev \
-            libfontconfig-dev libgl1-mesa-dri libegl1 mesa-vulkan-drivers xvfb xdotool imagemagick fonts-noto-core \
+            libfontconfig-dev libgl1-mesa-dri libegl1 mesa-vulkan-drivers xvfb xdotool imagemagick zip fonts-noto-core \
             sway grim wayvnc python3-gi gir1.2-gtk-3.0 dbus pipx
       - run: cargo build --locked -p pressa
-      - name: Photograph the window
+      - name: Photograph the window in every state
         run: |
-          mkdir -p shots
-          Xvfb :99 -screen 0 1100x760x24 -nolisten tcp &
-          sleep 2
-          export DISPLAY=:99
-          RUST_LOG=info target/debug/pressa > shots/log.txt 2>&1 &
-          sleep 15
-          import -window root shots/window.png
-          pgrep -x pressa
-          pkill -x pressa
+          sudo mkdir -p /home/user && sudo chown "$USER" /home/user
+          bash .github/look/photos.sh "$PWD/target/debug/pressa" "$PWD/shots"
       - name: Drop files on it in a Wayland session
         run: |
           pipx install vncdotool

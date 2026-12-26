@@ -15,9 +15,9 @@ use gpui_kit::component::{
 use gpui_kit::prelude::*;
 use gpui_kit::{
     Animation, AnimationExt as _, AnyElement, App, Bounds, BoxShadow, ClickEvent, ClipboardEntry,
-    Decorations, Div, ElementId, ExternalPaths, Hsla, MouseButton, PathBuilder, Pixels, Point,
-    Rems, Role, SharedString, Stateful, Window, WindowBounds, WindowControlArea, WindowDecorations,
-    WindowOptions, canvas, div, point, px, relative, rems, rgb, size,
+    Decorations, DefiniteLength, Div, ElementId, ExternalPaths, Hsla, MouseButton, PathBuilder,
+    Pixels, Point, Rems, Role, SharedString, Stateful, Window, WindowBounds, WindowControlArea,
+    WindowDecorations, WindowOptions, canvas, div, font, point, px, relative, rems, rgb, size,
 };
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -140,6 +140,43 @@ pub fn apply(zoom: f32, cx: &mut App) {
     });
 }
 
+/// On Linux, the font fontconfig gives for "sans-serif", as the rest of the desktop shows it: the library would look
+/// for one few systems have and fall back on a list of its own. Windows and macOS already get theirs. Called once,
+/// after the first `apply`.
+pub fn use_system_font(cx: &mut App) {
+    if !cfg!(target_os = "linux") {
+        return;
+    }
+    let asked = std::process::Command::new("fc-match")
+        .args(["-f", "%{family[0]}", "sans-serif:weight=80"])
+        .output();
+    let Some(family) = asked
+        .ok()
+        .filter(|o| o.status.success())
+        .and_then(|o| String::from_utf8(o.stdout).ok())
+    else {
+        return;
+    };
+    if cx
+        .text_system()
+        .all_font_names()
+        .iter()
+        .any(|name| *name == family)
+    {
+        Theme::update(cx, |t| t.font_family = family.into());
+    }
+}
+
+/// The height of a line that the interface font itself asks for, which is what egui used; without this GPUI spreads
+/// lines to 1.6 times the size of the text. For `.line_height(..)` on the root of the window.
+pub fn line_height(cx: &App) -> DefiniteLength {
+    let fonts = cx.text_system();
+    let id = fonts.resolve_font(&font(cx.theme().font_family.clone()));
+    let tall = f32::from(fonts.ascent(id, px(100.0))).abs()
+        + f32::from(fonts.descent(id, px(100.0))).abs();
+    relative((tall / 100.0).clamp(1.1, 1.6))
+}
+
 /// How the window opens: no frame of the system, since `title_bar` draws it, except for the three buttons on macOS.
 pub fn window_options(
     app_id: &str,
@@ -190,20 +227,21 @@ pub fn title_bar(
         .bg(col(TITLE))
         .border_color(col(TITLE))
         .text_color(col(MUTED))
+        .h(u(34.0))
         .child(
             h_flex()
-                .gap(px(7.0))
-                .pl(px(5.0))
+                .gap(u(7.0))
+                .pl(u(5.0))
                 .child(
                     canvas(
                         |_, _, _| (),
                         |bounds, _, window, _| brand::mark(bounds, window),
                     )
-                    .size(px(16.0)),
+                    .size(u(16.0)),
                 )
                 .child(
                     div()
-                        .text_size(px(T_CAPTION))
+                        .text_size(u(T_CAPTION))
                         .text_color(col(MUTED))
                         .child(name),
                 ),
@@ -260,15 +298,18 @@ fn caption_button(
     } else {
         0x2a2c2f
     };
+    let tip = label.clone();
     div()
         .id(id)
         .role(Role::Button)
         .aria_label(label)
-        .w(px(46.0))
+        .tooltip(move |window, cx| Tooltip::new(tip.clone()).build(window, cx))
+        .w(u(46.0))
         .h_full()
+        .text_color(col(MUTED))
         // Over the bar that drags the window: without this Windows would take a click here for a grab of the bar.
         .occlude()
-        .hover(move |s| s.bg(col(hover)))
+        .hover(move |s| s.bg(col(hover)).text_color(col(ON_ACCENT)))
         .when(cfg!(windows), |s| {
             s.window_control_area(match icon {
                 Caption::Minimize => WindowControlArea::Min,
@@ -291,41 +332,39 @@ fn caption_button(
             canvas(
                 |_, _, _| (),
                 move |b, _, window, _| {
+                    // Grey, and white under the pointer: the colour the button gives its text.
+                    let ink = window.text_style().color;
+                    let k = f32::from(window.rem_size()) / REM;
                     let c = b.center();
-                    let at = |x: f32, y: f32| c + point(px(x), px(y));
+                    let at = |x: f32, y: f32| c + point(px(x * k), px(y * k));
+                    let frame = |a: Point<Pixels>, b: Point<Pixels>| {
+                        [a, point(b.x, a.y), b, point(a.x, b.y), a]
+                    };
                     match icon {
                         Caption::Minimize => {
-                            line(window, &[at(-5.0, 0.0), at(5.0, 0.0)], 1.3, TEXT)
+                            stroke(window, &[at(-5.0, 0.0), at(5.0, 0.0)], 1.3, ink)
                         }
-                        Caption::Maximize => frame(window, at(-5.0, -5.0), at(5.0, 5.0)),
+                        Caption::Maximize => {
+                            stroke(window, &frame(at(-5.0, -5.0), at(5.0, 5.0)), 1.3, ink)
+                        }
                         Caption::Restore => {
-                            frame(window, at(-5.0, -3.0), at(3.0, 5.0));
-                            line(
+                            stroke(window, &frame(at(-5.0, -3.0), at(3.0, 5.0)), 1.3, ink);
+                            stroke(
                                 window,
                                 &[at(-2.0, -5.0), at(5.0, -5.0), at(5.0, 2.0)],
                                 1.3,
-                                TEXT,
+                                ink,
                             );
                         }
                         Caption::Close => {
-                            line(window, &[at(-5.0, -5.0), at(5.0, 5.0)], 1.6, TEXT);
-                            line(window, &[at(-5.0, 5.0), at(5.0, -5.0)], 1.6, TEXT);
+                            stroke(window, &[at(-5.0, -5.0), at(5.0, 5.0)], 1.6, ink);
+                            stroke(window, &[at(-5.0, 5.0), at(5.0, -5.0)], 1.6, ink);
                         }
                     }
                 },
             )
             .size_full(),
         )
-}
-
-/// The outline of a square between two corners.
-fn frame(window: &mut Window, a: Point<Pixels>, b: Point<Pixels>) {
-    line(
-        window,
-        &[a, point(b.x, a.y), b, point(a.x, b.y), a],
-        1.3,
-        TEXT,
-    );
 }
 
 /// The outline that shows which control the keyboard has reached. A shadow, so it takes no room and moves nothing.
@@ -762,14 +801,24 @@ pub fn combo(
 
 const DROP_GROUP: &str = "drop-files";
 
-/// Makes the whole of `el` take files dragged from the file manager, and covers it with `label` while they are over
-/// it. Works on Windows, macOS, X11 and native Wayland. Call it last: the cover has to be above everything else.
-pub fn drop_target(
+/// Makes the whole of `el` take files dragged from the file manager, wherever they are let go. Works on Windows, macOS,
+/// X11 and native Wayland. `drop_cover` shows it, in whatever part of `el` it is put.
+pub fn drop_zone(
     el: Stateful<Div>,
-    label: impl Into<SharedString>,
     on_files: impl Fn(Vec<PathBuf>, &mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
-    let cover = div()
+    el.relative()
+        .group(DROP_GROUP)
+        .on_drop(move |paths: &ExternalPaths, window, cx| {
+            cx.stop_propagation();
+            on_files(paths.paths().to_vec(), window, cx);
+        })
+}
+
+/// Covers the element it is put in (which has to be `relative`) with `label` while files are over the `drop_zone`
+/// around it. It goes in last, to be above everything else.
+pub fn drop_cover(label: impl Into<SharedString>) -> Div {
+    div()
         .invisible()
         .absolute()
         .inset(px(8.0))
@@ -783,14 +832,16 @@ pub fn drop_target(
         // GPUI looks at the style for the group only on an element that listens to something itself.
         .drag_over::<ExternalPaths>(|s, _, _, _| s)
         .group_drag_over::<ExternalPaths>(DROP_GROUP, |s| s.visible())
-        .child(text(label, T_HEADING, TEXT));
-    el.relative()
-        .group(DROP_GROUP)
-        .on_drop(move |paths: &ExternalPaths, window, cx| {
-            cx.stop_propagation();
-            on_files(paths.paths().to_vec(), window, cx);
-        })
-        .child(cover)
+        .child(text(label, T_HEADING, TEXT))
+}
+
+/// `drop_zone` with the cover over the whole of `el`. Call it last.
+pub fn drop_target(
+    el: Stateful<Div>,
+    label: impl Into<SharedString>,
+    on_files: impl Fn(Vec<PathBuf>, &mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    drop_zone(el, on_files).child(drop_cover(label))
 }
 
 /// The files copied in a file manager. Text on the clipboard is left to the app, which knows how to read paths in it.
@@ -822,9 +873,14 @@ pub fn polygon(window: &mut Window, points: &[Point<Pixels>], color: u32) {
 
 /// A line `width` pixels thick through `points`.
 pub fn line(window: &mut Window, points: &[Point<Pixels>], width: f32, color: u32) {
+    stroke(window, points, width, col(color));
+}
+
+/// The same in a colour already worked out, such as the one of the text around it.
+pub fn stroke(window: &mut Window, points: &[Point<Pixels>], width: f32, color: Hsla) {
     let mut path = PathBuilder::stroke(px(width));
     path.add_polygon(points, false);
     if let Ok(path) = path.build() {
-        window.paint_path(path, col(color));
+        window.paint_path(path, color);
     }
 }

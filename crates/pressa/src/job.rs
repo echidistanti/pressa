@@ -8,10 +8,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, mpsc::Sender};
 
-/// What reaches the window from other threads: the file dialogs and the run.
+/// What reaches the window from the thread of the run. The window looks for it on a timer while there is a run.
 pub enum Msg {
-    Add(Vec<PathBuf>),
-    OutDir(PathBuf),
     Progress(ProgressEvent),
     /// The core returned: every file of the run is done, skipped, failed or stopped.
     Finished,
@@ -77,22 +75,15 @@ impl Run {
 }
 
 /// Starts the core on its own thread; every event and the end come back through `tx`.
-pub fn start(
-    paths: Vec<PathBuf>,
-    config: OptimizeConfig,
-    tx: Sender<Msg>,
-    ctx: eframe::egui::Context,
-) -> Run {
+pub fn start(paths: Vec<PathBuf>, config: OptimizeConfig, tx: Sender<Msg>) -> Run {
     let cancel = Arc::new(AtomicBool::new(false));
     let keys = paths.iter().map(|p| p.display().to_string()).collect();
     let flag = Arc::clone(&cancel);
     std::thread::spawn(move || {
         process_archives_gui(&paths, &config, flag, |ev| {
             let _ = tx.send(Msg::Progress(ev));
-            ctx.request_repaint();
         });
         let _ = tx.send(Msg::Finished);
-        ctx.request_repaint();
     });
     Run { cancel, keys }
 }

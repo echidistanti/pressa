@@ -15,10 +15,5 @@ rfd = "0.18.0"
 serde.workspace = true
 serde_json.workspace = true
 
-[target.'cfg(windows)'.dependencies]
-# Reads whether Windows asks for less motion; the same major eframe's dependencies already bring.
-windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
-
-
 [build-dependencies]
 winresource = "0.1.34"

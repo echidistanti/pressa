@@ -45,7 +45,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y nasm meson ninja-build libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev \
-            libfontconfig-dev libgl1-mesa-dri libegl1 mesa-vulkan-drivers xvfb xdotool imagemagick fonts-noto-core
+            libfontconfig-dev libgl1-mesa-dri libegl1 mesa-vulkan-drivers xvfb picom xdotool imagemagick fonts-noto-core
       - run: cargo build --locked -p pressa
       - name: Photograph the window
         run: |
@@ -53,6 +53,9 @@ jobs:
           Xvfb :99 -screen 0 1100x760x24 -nolisten tcp &
           sleep 2
           export DISPLAY=:99
+          # With a compositor the window draws its own frame, as on a real desktop.
+          picom --backend xrender --no-fading-openclose > /dev/null 2>&1 &
+          sleep 1
           RUST_LOG=info target/debug/pressa > shots/log.txt 2>&1 &
           sleep 15
           import -window root shots/window.png

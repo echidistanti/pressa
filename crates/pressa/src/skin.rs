@@ -15,9 +15,9 @@ use gpui_kit::component::{
 use gpui_kit::prelude::*;
 use gpui_kit::{
     Animation, AnimationExt as _, AnyElement, App, Bounds, BoxShadow, ClickEvent, ClipboardEntry,
-    Div, ElementId, ExternalPaths, Hsla, PathBuilder, Pixels, Point, Rems, Role, SharedString,
-    Stateful, Window, WindowBounds, WindowDecorations, WindowOptions, canvas, div, point, px,
-    relative, rems, rgb, size,
+    Decorations, Div, ElementId, ExternalPaths, Hsla, MouseButton, PathBuilder, Pixels, Point,
+    Rems, Role, SharedString, Stateful, Window, WindowBounds, WindowControlArea, WindowDecorations,
+    WindowOptions, canvas, div, point, px, relative, rems, rgb, size,
 };
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -162,18 +162,34 @@ pub fn window_options(
     options
 }
 
-/// The name of the program with its mark, and the window's buttons. On Linux closing from here does not go through
-/// `on_window_should_close`, so `on_close` has to ask the same question that one asks.
+/// The words of the window's buttons, for a screen reader, in the language of the window.
+#[derive(Clone)]
+pub struct TitleLabels {
+    pub minimize: SharedString,
+    pub maximize: SharedString,
+    pub restore: SharedString,
+    pub close: SharedString,
+}
+
+/// The name of the program with its mark, and the window's three buttons, always the three of them whatever the desktop
+/// shows on its own windows. macOS keeps the system's, and so does an X11 desktop that draws the frame itself.
+/// On Linux closing from here does not go through `on_window_should_close`, so `on_close` has to ask what that one asks.
 pub fn title_bar(
     name: impl Into<SharedString>,
+    labels: TitleLabels,
+    window: &Window,
     on_close: impl Fn(&mut Window, &mut App) + 'static,
 ) -> TitleBar {
     let name: SharedString = name.into();
+    let ours = cfg!(windows)
+        || (cfg!(target_os = "linux")
+            && matches!(window.window_decorations(), Decorations::Client { .. }));
+    let maximized = window.is_maximized();
     TitleBar::new()
+        .window_controls(false)
         .bg(col(TITLE))
         .border_color(col(TITLE))
         .text_color(col(MUTED))
-        .on_close_window(move |_, window, cx| on_close(window, cx))
         .child(
             h_flex()
                 .gap(px(7.0))
@@ -192,6 +208,122 @@ pub fn title_bar(
                         .child(name),
                 ),
         )
+        .when(ours, |bar| {
+            let (size_icon, size_label) = if maximized {
+                (Caption::Restore, labels.restore)
+            } else {
+                (Caption::Maximize, labels.maximize)
+            };
+            bar.child(
+                h_flex()
+                    .h_full()
+                    .child(caption_button(
+                        "minimize",
+                        Caption::Minimize,
+                        labels.minimize,
+                        |window, _| window.minimize_window(),
+                    ))
+                    .child(caption_button(
+                        "maximize",
+                        size_icon,
+                        size_label,
+                        |window, _| window.zoom_window(),
+                    ))
+                    .child(caption_button(
+                        "close",
+                        Caption::Close,
+                        labels.close,
+                        on_close,
+                    )),
+            )
+        })
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Caption {
+    Minimize,
+    Maximize,
+    Restore,
+    Close,
+}
+
+/// One button of the title bar. Not a stop of the Tab key: the caption buttons of a window never are, the system has
+/// keys for them. On Windows the system does the click, from the area declared here.
+fn caption_button(
+    id: &'static str,
+    icon: Caption,
+    label: SharedString,
+    act: impl Fn(&mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    let hover = if icon == Caption::Close {
+        0xe81123
+    } else {
+        0x2a2c2f
+    };
+    div()
+        .id(id)
+        .role(Role::Button)
+        .aria_label(label)
+        .w(px(46.0))
+        .h_full()
+        .hover(move |s| s.bg(col(hover)))
+        .when(cfg!(windows), |s| {
+            s.window_control_area(match icon {
+                Caption::Minimize => WindowControlArea::Min,
+                Caption::Maximize | Caption::Restore => WindowControlArea::Max,
+                Caption::Close => WindowControlArea::Close,
+            })
+        })
+        .when(!cfg!(windows), |s| {
+            // Without this the press would also start moving the window.
+            s.on_mouse_down(MouseButton::Left, |_, window, cx| {
+                window.prevent_default();
+                cx.stop_propagation();
+            })
+            .on_click(move |_, window, cx| {
+                cx.stop_propagation();
+                act(window, cx);
+            })
+        })
+        .child(
+            canvas(
+                |_, _, _| (),
+                move |b, _, window, _| {
+                    let c = b.center();
+                    let at = |x: f32, y: f32| c + point(px(x), px(y));
+                    match icon {
+                        Caption::Minimize => {
+                            line(window, &[at(-5.0, 0.0), at(5.0, 0.0)], 1.3, TEXT)
+                        }
+                        Caption::Maximize => frame(window, at(-5.0, -5.0), at(5.0, 5.0)),
+                        Caption::Restore => {
+                            frame(window, at(-5.0, -3.0), at(3.0, 5.0));
+                            line(
+                                window,
+                                &[at(-2.0, -5.0), at(5.0, -5.0), at(5.0, 2.0)],
+                                1.3,
+                                TEXT,
+                            );
+                        }
+                        Caption::Close => {
+                            line(window, &[at(-5.0, -5.0), at(5.0, 5.0)], 1.6, TEXT);
+                            line(window, &[at(-5.0, 5.0), at(5.0, -5.0)], 1.6, TEXT);
+                        }
+                    }
+                },
+            )
+            .size_full(),
+        )
+}
+
+/// The outline of a square between two corners.
+fn frame(window: &mut Window, a: Point<Pixels>, b: Point<Pixels>) {
+    line(
+        window,
+        &[a, point(b.x, a.y), b, point(a.x, b.y), a],
+        1.3,
+        TEXT,
+    );
 }
 
 /// The outline that shows which control the keyboard has reached. A shadow, so it takes no room and moves nothing.

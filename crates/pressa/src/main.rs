@@ -18,8 +18,15 @@ struct Sampler {
 }
 
 impl Render for Sampler {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let bar: TitleBar = skin::title_bar("Pressa", |window, _| window.remove_window());
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let labels = skin::TitleLabels {
+            minimize: "Minimize".into(),
+            maximize: "Maximize".into(),
+            restore: "Restore".into(),
+            close: "Close".into(),
+        };
+        let bar: TitleBar =
+            skin::title_bar("Pressa", labels, window, |window, _| window.remove_window());
         let set = |this: gpui_kit::WeakEntity<Self>| {
             move |n: usize, _: &mut Window, cx: &mut App| {
                 this.update(cx, |s, cx| {

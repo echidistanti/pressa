@@ -9,7 +9,7 @@ repository = "https://github.com/echidistanti/pressa"
 [dependencies]
 cbz-tools-optimizer-core = { path = "../core", features = ["rar"] }
 dirs = "7.0.0"
-eframe = "0.37.0"
+gpui-kit = "1.1.0"
 image.workspace = true
 rfd = "0.18.0"
 serde.workspace = true
@@ -19,9 +19,6 @@ serde_json.workspace = true
 # Reads whether Windows asks for less motion; the same major eframe's dependencies already bring.
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
 
-[target.'cfg(target_os = "linux")'.dependencies]
-# To ask for the X11 backend, where dropped files reach the window; the version eframe already uses.
-winit = { version = "0.30", default-features = false, features = ["x11"] }
 
 [build-dependencies]
 winresource = "0.1.34"

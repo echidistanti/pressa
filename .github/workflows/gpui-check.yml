@@ -1,0 +1,65 @@
+name: GPUI check
+
+# Temporary: a quick answer from the compiler while the window moves to GPUI. Removed before the branch is merged.
+on:
+  push:
+    branches: [gpui]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gpui-check
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    env:
+      SYSTEM_DEPS_DAV1D_BUILD_INTERNAL: always
+      SYSTEM_DEPS_DAV1D_LINK: static
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nasm meson ninja-build libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libfontconfig-dev
+      - run: cargo check --locked --tests -p pressa
+  # The window drawn without a graphics card on a virtual display, to look at.
+  look:
+    runs-on: ubuntu-24.04
+    env:
+      SYSTEM_DEPS_DAV1D_BUILD_INTERNAL: always
+      SYSTEM_DEPS_DAV1D_LINK: static
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nasm meson ninja-build libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev \
+            libfontconfig-dev libgl1-mesa-dri libegl1 mesa-vulkan-drivers xvfb xdotool imagemagick fonts-noto-core
+      - run: cargo build --locked -p pressa
+      - name: Photograph the window
+        run: |
+          mkdir -p shots
+          Xvfb :99 -screen 0 1100x760x24 -nolisten tcp &
+          sleep 2
+          export DISPLAY=:99
+          RUST_LOG=info target/debug/pressa > shots/log.txt 2>&1 &
+          sleep 15
+          import -window root shots/window.png
+          pgrep -x pressa
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: look
+          path: shots/
+          retention-days: 7

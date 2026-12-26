@@ -20,8 +20,8 @@ use gpui_kit::component::{
 };
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    AnyElement, AnyView, App, Bounds, ClickEvent, Div, ElementId, ExternalPaths, Pixels, Point,
-    Role, SharedString, Window, canvas, div, point, px, transparent_black,
+    AnyElement, AnyView, App, ClickEvent, Div, ElementId, ExternalPaths, Pixels, Point, Role,
+    SharedString, Window, canvas, div, point, px, transparent_black,
 };
 use std::rc::Rc;
 
@@ -72,7 +72,11 @@ pub fn focus_ring(round: f32) -> Div {
 
 pub fn tip(text: impl Into<SharedString>) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
     let text = text.into();
-    move |window, cx| Tooltip::new(text.clone()).build(window, cx)
+    move |window, cx| {
+        Tooltip::new(text.clone())
+            .text_size(u(T_BODY))
+            .build(window, cx)
+    }
 }
 
 /// A rounded button. `size` is the text size, so the main action can be bigger.
@@ -92,10 +96,13 @@ pub fn pill(
         Kind::Danger => (DANGER, col(DANGER_DIM), DANGER_DIM_HOVER),
     };
     let edge = if kind == Kind::Danger { 1.0 } else { 0.0 };
+    // GPUI cuts a half pixel of padding, so the two halves are whole numbers.
+    let pad = size * 0.5;
     control(id, Role::Button, text, enabled, 995.0, window, cx)
         .flex_shrink_0()
         .px(u(size * 0.95 - edge))
-        .py(u(size * 0.5 - edge))
+        .pt(u(pad.ceil() - edge))
+        .pb(u(pad.floor() - edge))
         .rounded_full()
         .when(kind == Kind::Danger, |b| {
             b.border_1().border_color(col(DANGER))
@@ -216,6 +223,9 @@ pub fn segmented(
         .children(parts)
 }
 
+/// Two cards and the gap between them fill the panel.
+const CARD_WIDTH: f32 = 159.0;
+
 /// A preset to pick: its name and one line on what it makes. The chosen one has an outline.
 pub fn preset_card(
     id: impl Into<ElementId>,
@@ -246,10 +256,10 @@ pub fn preset_card(
     .group("preset")
     .flex_col()
     .items_start()
-    .flex_1()
-    .min_w_0()
-    .px(u(10.5))
-    .py(u(7.5))
+    .flex_none()
+    .w(u(CARD_WIDTH))
+    .px(u(11.0))
+    .py(u(8.0))
     .gap(u(2.0))
     .rounded(u(10.0))
     .border(px(1.5))

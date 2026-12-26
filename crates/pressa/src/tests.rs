@@ -293,9 +293,9 @@ fn the_settings_answer_to_clicks_and_keys(cx: &mut TestAppContext) {
     let (window, app) = open(cx, Settings::default(), Vec::new());
     cx.update_window(window, |_, window, cx| {
         window.render_frame(cx);
-        window.click(("size", 3), cx);
+        window.click(("size", 3usize), cx);
         assert_eq!(app.read(cx).set.size, Size::Kindle);
-        window.click(("format", 1), cx);
+        window.click(("format", 1usize), cx);
         assert_eq!(app.read(cx).set.format, OutputFormat::WebpLossy);
         window.click("lossless", cx);
         assert_eq!(app.read(cx).set.format, OutputFormat::Webp);
@@ -334,7 +334,7 @@ fn finished_files_leave_the_list_together(cx: &mut TestAppContext) {
         window.click("clear", cx);
         assert_eq!(app.read(cx).items.len(), 2);
         assert!(window.try_find("clear").is_none(), "nothing left to clear");
-        window.click(("remove", 0), cx);
+        window.click(("remove", 0usize), cx);
         let left = app.read(cx).items[0].path.clone();
         assert!(left.ends_with("c.cbz"));
         assert!(app.read(cx).can_optimize());

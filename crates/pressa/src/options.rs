@@ -219,7 +219,8 @@ impl Pressa {
     ) -> Vec<AnyElement> {
         let mut out = vec![
             section(s::SIZE).into_any_element(),
-            skin::muted(s::SIZE_HELP).into_any_element(),
+            // It fills the line to the last pixel: some of the gutter is for fonts a little wider.
+            skin::muted(s::SIZE_HELP).mr(u(-10.0)).into_any_element(),
         ];
         let custom = (self.set.custom_width, self.set.custom_height);
         for (row, pair) in Size::ALL.chunks(2).enumerate() {
@@ -241,10 +242,6 @@ impl Pressa {
                 cards = cards.child(card.on_click(cx.listener(move |app, _, _, cx| {
                     app.choose(|set| set.size = size, cx);
                 })));
-            }
-            if pair.len() == 1 {
-                // The last card is as wide as the others.
-                cards = cards.child(div().flex_1());
             }
             out.push(cards.into_any_element());
         }

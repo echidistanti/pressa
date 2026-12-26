@@ -16,7 +16,7 @@ mod tests;
 mod widgets;
 
 use gpui_kit::prelude::*;
-use gpui_kit::{App, QuitMode};
+use gpui_kit::{App, QuitMode, TextRenderingMode};
 use std::sync::Arc;
 
 pub const MIN_SIZE: [f32; 2] = [820.0, 560.0];
@@ -34,6 +34,8 @@ fn main() {
             set.zoom = app::zoom_in_range(set.zoom);
             skin::apply(set.zoom, cx);
             skin::use_system_font(cx);
+            // Grey edges on the letters, not coloured ones, as this window has always had.
+            cx.set_text_rendering_mode(TextRenderingMode::Grayscale);
             app::bind_keys(cx);
             let mut options =
                 skin::window_options("pressa", strings::APP_NAME, START_SIZE, MIN_SIZE, cx);

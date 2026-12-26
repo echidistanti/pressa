@@ -45,7 +45,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y nasm meson ninja-build libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev \
-            libfontconfig-dev libgl1-mesa-dri libegl1 mesa-vulkan-drivers xvfb xfwm4 dbus-x11 xdotool imagemagick fonts-noto-core
+            libfontconfig-dev libgl1-mesa-dri libegl1 mesa-vulkan-drivers xvfb xdotool imagemagick fonts-noto-core \
+            sway grim wayvnc python3-gi gir1.2-gtk-3.0 dbus pipx
       - run: cargo build --locked -p pressa
       - name: Photograph the window
         run: |
@@ -53,13 +54,15 @@ jobs:
           Xvfb :99 -screen 0 1100x760x24 -nolisten tcp &
           sleep 2
           export DISPLAY=:99
-          # With a window manager that composites, the window draws its own frame, as on a real desktop.
-          dbus-launch xfwm4 --compositor=on --vblank=off > shots/wm.txt 2>&1 &
-          sleep 3
           RUST_LOG=info target/debug/pressa > shots/log.txt 2>&1 &
           sleep 15
           import -window root shots/window.png
           pgrep -x pressa
+          pkill -x pressa
+      - name: Drop files on it in a Wayland session
+        run: |
+          pipx install vncdotool
+          .github/wayland/wayland-drop.sh "$PWD/target/debug/pressa" pressa 500 500
       - uses: actions/upload-artifact@v4
         if: always()
         with:

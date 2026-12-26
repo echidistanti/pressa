@@ -266,6 +266,8 @@ fn caption_button(
         .aria_label(label)
         .w(px(46.0))
         .h_full()
+        // Over the bar that drags the window: without this Windows would take a click here for a grab of the bar.
+        .occlude()
         .hover(move |s| s.bg(col(hover)))
         .when(cfg!(windows), |s| {
             s.window_control_area(match icon {

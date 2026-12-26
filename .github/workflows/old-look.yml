@@ -1,0 +1,37 @@
+name: Old look
+
+# Temporary: photographs of the last release, in every state, to hold the new window against. Removed before the merge.
+on:
+  push:
+    branches: [gpui]
+    paths:
+      - .github/look/**
+      - .github/workflows/old-look.yml
+
+permissions:
+  contents: read
+
+jobs:
+  old:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dri libegl1 libxkbcommon-x11-0 libxcursor1 libxrandr2 libxi6 libx11-xcb1 \
+            xvfb xdotool imagemagick zip fonts-noto-core
+          sudo mkdir -p /home/user && sudo chown "$USER" /home/user
+      - name: The last release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.4.0 --repo "$GITHUB_REPOSITORY" --pattern '*.AppImage' --dir "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP" && chmod +x ./*.AppImage && ./*.AppImage --appimage-extract > /dev/null
+      - run: bash .github/look/photos.sh "$RUNNER_TEMP/squashfs-root/usr/bin/pressa" "$PWD/shots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: look
+          path: shots/
+          retention-days: 7

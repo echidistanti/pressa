@@ -5,7 +5,7 @@ on:
   push:
     branches: [gpui]
     paths:
-      - .github/look/**
+      - .github/look/old-only
       - .github/workflows/old-look.yml
 
 permissions:

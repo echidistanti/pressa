@@ -50,7 +50,7 @@ start() { # settings json, then the arguments
     pid=$!
     id="$(timeout 30 xdotool search --sync --onlyvisible --name '^Pressa$' | head -1)"
     sleep 3
-    xdotool windowmove "$id" 0 0; xdotool windowfocus "$id"; sleep 0.5
+    xdotool windowmove "$id" 0 0; xdotool windowsize "$id" 1060 720; xdotool windowfocus "$id"; sleep 0.8
 }
 stop() { kill "$pid" 2> /dev/null; wait "$pid" 2> /dev/null; sleep 0.5; }
 rest() { xdotool mousemove "${1:-690}" "${2:-300}"; sleep 1.2; }

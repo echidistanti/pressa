@@ -4,6 +4,7 @@
 #![allow(dead_code)]
 
 use crate::brand;
+pub use gpui_kit::base::A11yDisabledExt;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Theme, ThemeMode, TitleBar,
     button::{Button, ButtonCustomVariant, ButtonRounded, ButtonVariants as _},
@@ -177,7 +178,18 @@ pub fn line_height(cx: &App) -> DefiniteLength {
     relative((tall / 100.0).clamp(1.1, 1.6))
 }
 
+/// On Linux the shadow around a window that draws its own frame is part of its surface: 20 pixels on every side, so this
+/// is what the size GPUI knows has more than the window as it is seen. An app that saves its size has to take it off.
+pub const SHADOW: f32 = if cfg!(target_os = "linux") { 40.0 } else { 0.0 };
+
+fn on_wayland() -> bool {
+    ["WAYLAND_DISPLAY", "WAYLAND_SOCKET"]
+        .iter()
+        .any(|name| std::env::var_os(name).is_some_and(|v| !v.is_empty()))
+}
+
 /// How the window opens: no frame of the system, since `title_bar` draws it, except for the three buttons on macOS.
+/// `start` and `min` are the measures of the window as it is seen.
 pub fn window_options(
     app_id: &str,
     title: &str,
@@ -185,6 +197,13 @@ pub fn window_options(
     min: [f32; 2],
     cx: &App,
 ) -> WindowOptions {
+    let start = start.map(|side| side + SHADOW);
+    // Wayland takes the smallest size without the shadow, X11 with it.
+    let min = if on_wayland() {
+        min
+    } else {
+        min.map(|side| side + SHADOW)
+    };
     let bounds = Bounds::centered(None, size(px(start[0]), px(start[1])), cx);
     let mut options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -374,6 +393,8 @@ fn ring() -> Vec<BoxShadow> {
 
 /// What every hand-made control starts from: a name and a role for a screen reader, a stop of the Tab key, and the
 /// ring while the keyboard is on it. Enter and Space click it, as the mouse does.
+/// Inside something that scrolls, end the element with `.a11y_disabled(!enabled)`: it is what brings it into view when Tab
+/// reaches it, and tells a screen reader when it is off.
 pub fn control(
     id: impl Into<ElementId>,
     role: Role,
@@ -456,7 +477,7 @@ pub fn muted(s: impl Into<SharedString>) -> Div {
 
 /// The title of a group of settings.
 pub fn section(s: impl Into<SharedString>) -> Div {
-    text(s, T_BODY, TEXT).font_weight(gpui_kit::FontWeight::SEMIBOLD)
+    text(s, T_BODY, TEXT)
 }
 
 /// A rounded box for one block of the window; `outline` draws its edge.

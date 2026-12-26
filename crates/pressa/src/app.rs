@@ -76,25 +76,34 @@ pub fn zoom_in_range(zoom: f32) -> f32 {
     zoom.clamp(*ZOOM.start(), *ZOOM.end())
 }
 
-/// The shortcuts of the window. "secondary" is Ctrl, and Cmd on macOS. A text field that has the focus keeps the keys
-/// it uses itself, such as Ctrl+V, because its own bindings are nearer to the focus.
+/// The shortcuts of the window, with Ctrl, or Cmd on macOS. A text field that has the focus keeps the keys it uses
+/// itself, such as Ctrl+V, because its own bindings are nearer to the focus.
 pub fn bind_keys(cx: &mut App) {
-    let here = Some("Pressa");
+    macro_rules! key {
+        ($keys:literal, $action:expr, $place:expr) => {{
+            let keys = if cfg!(target_os = "macos") {
+                concat!("cmd-", $keys)
+            } else {
+                concat!("ctrl-", $keys)
+            };
+            KeyBinding::new(keys, $action, Some($place))
+        }};
+    }
     cx.bind_keys([
-        KeyBinding::new("secondary-o", AddFiles, here),
-        KeyBinding::new("secondary-shift-o", AddFolder, here),
-        KeyBinding::new("secondary-v", PastePaths, here),
-        KeyBinding::new("secondary-enter", Optimize, here),
+        key!("o", AddFiles, "Pressa"),
+        key!("shift-o", AddFolder, "Pressa"),
+        key!("v", PastePaths, "Pressa"),
+        key!("enter", Optimize, "Pressa"),
         // A text field has a use of its own for this one, so it is taken from there too.
-        KeyBinding::new("secondary-enter", Optimize, Some("Input")),
-        KeyBinding::new("escape", Cancel, here),
-        KeyBinding::new("secondary-=", ZoomIn, here),
-        KeyBinding::new("secondary-shift-=", ZoomIn, here),
-        KeyBinding::new("secondary-+", ZoomIn, here),
-        KeyBinding::new("secondary-add", ZoomIn, here),
-        KeyBinding::new("secondary--", ZoomOut, here),
-        KeyBinding::new("secondary-subtract", ZoomOut, here),
-        KeyBinding::new("secondary-0", ZoomReset, here),
+        key!("enter", Optimize, "Input"),
+        KeyBinding::new("escape", Cancel, Some("Pressa")),
+        key!("=", ZoomIn, "Pressa"),
+        key!("shift-=", ZoomIn, "Pressa"),
+        key!("+", ZoomIn, "Pressa"),
+        key!("add", ZoomIn, "Pressa"),
+        key!("-", ZoomOut, "Pressa"),
+        key!("subtract", ZoomOut, "Pressa"),
+        key!("0", ZoomReset, "Pressa"),
     ]);
     crate::number::bind_keys(cx);
     if cfg!(target_os = "macos") {
@@ -295,8 +304,7 @@ impl Pressa {
         if paths.is_empty() {
             return;
         }
-        self.set.save();
-        self.saved = self.set.clone();
+        self.save_now();
         self.last = None;
         self.notice = None;
         self.started = Instant::now();
@@ -328,7 +336,7 @@ impl Pressa {
     // ---- closing, and the question before it ----
 
     /// Whether the window can close at once. During a run it can't: it asks, and closes by itself later.
-    fn may_close(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+    pub fn may_close(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
         if self.run.is_none() {
             self.save_now();
             return true;
@@ -467,7 +475,10 @@ impl Pressa {
 
     fn save_now(&mut self) {
         if self.set != self.saved {
-            self.set.save();
+            // The tests change settings too, and they must not touch the ones of whoever runs them.
+            if !cfg!(test) {
+                self.set.save();
+            }
             self.saved = self.set.clone();
         }
     }

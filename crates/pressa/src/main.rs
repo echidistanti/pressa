@@ -11,6 +11,8 @@ mod question;
 mod settings;
 mod skin;
 mod strings;
+#[cfg(test)]
+mod tests;
 mod widgets;
 
 use gpui_kit::prelude::*;

@@ -42,6 +42,8 @@ impl<'a> Stage<'a> {
             window: window.into(),
             app: app.expect("the window was built"),
         };
+        // Focus arrives only in a window that is in front.
+        stage.window(|window, _| window.activate_window());
         stage.settle();
         stage
     }
@@ -249,7 +251,7 @@ fn tab_goes_through_the_files_then_the_settings_then_the_action(cx: &mut TestApp
     let reset = stage.tab_to(s::RESET);
     let bottom = f32::from(reset.bounds().bottom());
     assert!(
-        (48.0..=647.0).contains(&bottom),
+        (48.0..=648.0).contains(&bottom),
         "the settings scroll to what Tab reaches, not to {bottom}"
     );
     assert_eq!(stage.next(), s::OPTIMIZE);

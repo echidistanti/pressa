@@ -26,15 +26,15 @@ GDK_BACKEND=wayland python3 "$here/drag-source.py" > "$out/source.txt" 2>&1 &
 sleep 4
 swaymsg -t get_tree | grep -E '"(app_id|name)"|"rect"' -A0 > "$out/tree.txt" || true
 grim "$out/wayland-before.png"
+# One gesture in one go: a vncdo that ends takes its pointer away, and the drag with it.
 vncdo -s 127.0.0.1::5900 move 1360 200 pause 0.5 mousedown 1 pause 0.3 move 1340 210 pause 0.2 move 1200 260 pause 0.2 \
-    move 1000 300 pause 0.2 move $((x + 60)) $((y + 20)) pause 0.3 move "$x" "$y" pause 1 &
-sleep 5
+    move 1000 300 pause 0.2 move $((x + 60)) $((y + 20)) pause 0.3 move "$x" "$y" pause 0.3 move $((x + 5)) $((y + 5)) \
+    pause 6 mouseup 1 pause 2 move $((x + 9)) $((y + 9)) pause 1 &
+gesture=$!
+for _ in $(seq 1 40); do grep -q asked "$out/source.txt" && break; sleep 0.25; done
+sleep 3
 grim "$out/wayland-over.png"
-wait $! || true
-# A new vncdo is a new client; the button is still down for the compositor only if the same one lifts it, so the whole
-# gesture is done again in one go for the drop itself.
-vncdo -s 127.0.0.1::5900 mouseup 1 pause 1 move 1360 200 pause 0.5 mousedown 1 pause 0.3 move 1340 210 pause 0.2 \
-    move 1200 260 pause 0.2 move 1000 300 pause 0.2 move $((x + 60)) $((y + 20)) pause 0.3 move "$x" "$y" pause 1 mouseup 1 pause 1
+wait $gesture || true
 sleep 2
 grim "$out/wayland-after.png"
 pgrep -x "$(basename "$bin")"

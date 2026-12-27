@@ -2,6 +2,7 @@
 //! also what Esc and a click outside mean.
 
 use crate::app::{Confirm, Pressa};
+use crate::icons::Glyph;
 use crate::skin::{self, Kind, LINE, MUTED, PANEL, T_BODY, T_TITLE, TEXT, col, u};
 use crate::strings as s;
 use crate::widgets;
@@ -22,7 +23,7 @@ impl Pressa {
         };
         let keep = widgets::button("keep", s::KEEP_OPTIMIZING, Kind::Primary, true, window, cx)
             .on_click(cx.listener(|app, _, window, cx| app.close_question(window, cx)));
-        let stop = widgets::button("stop", yes, Kind::Danger, true, window, cx)
+        let stop = widgets::button("stop", (Glyph::Square, yes), Kind::Danger, true, window, cx)
             .on_click(cx.listener(|app, _, window, cx| app.stop_from_question(window, cx)));
         // It lies over the whole window, so it takes the files dropped meanwhile in its place: around the box and on it.
         let take = |me: WeakEntity<Pressa>| {

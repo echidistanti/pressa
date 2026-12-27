@@ -2,6 +2,7 @@
 
 use crate::app::Pressa;
 use crate::brand::ACCENT_TEXT;
+use crate::icons::Glyph;
 use crate::job::{Item, State};
 use crate::skin::{
     self, BG, DANGER, Kind, MUTED, SUCCESS, T_BODY, T_CAPTION, T_HEADING, T_TITLE, TEXT, WARN, col,
@@ -60,18 +61,41 @@ impl Pressa {
         let clear = !self.running() && self.items.iter().any(|i| i.state.finished());
         // In the order they are read in, which is the one the Tab key follows.
         let clear = clear.then(|| {
-            widgets::button("clear", s::CLEAR_FINISHED, Kind::Ghost, true, window, cx)
-                .on_click(cx.listener(|app, _, _, cx| app.clear_finished(cx)))
+            widgets::button(
+                "clear",
+                (Glyph::ListX, s::CLEAR_FINISHED),
+                Kind::Ghost,
+                true,
+                window,
+                cx,
+            )
+            .on_click(cx.listener(|app, _, _, cx| app.clear_finished(cx)))
         });
-        let files = widgets::button("add-files", s::ADD_FILES, Kind::Soft, true, window, cx)
-            .tooltip(tip(s::ADD_FILES_TIP))
-            .on_click(cx.listener(|app, _, _, cx| app.pick_files(cx)));
-        let folder = widgets::button("add-folder", s::ADD_FOLDER, Kind::Soft, true, window, cx)
-            .tooltip(tip(s::ADD_FOLDER_TIP))
-            .on_click(cx.listener(|app, _, _, cx| app.pick_folder(cx)));
+        let files = widgets::button(
+            "add-files",
+            (Glyph::FilePlus, s::ADD_FILES),
+            Kind::Soft,
+            true,
+            window,
+            cx,
+        )
+        .tooltip(tip(s::ADD_FILES_TIP))
+        .on_click(cx.listener(|app, _, _, cx| app.pick_files(cx)));
+        let folder = widgets::button(
+            "add-folder",
+            (Glyph::FolderPlus, s::ADD_FOLDER),
+            Kind::Soft,
+            true,
+            window,
+            cx,
+        )
+        .tooltip(tip(s::ADD_FOLDER_TIP))
+        .on_click(cx.listener(|app, _, _, cx| app.pick_folder(cx)));
         div()
             .flex()
             .flex_none()
+            // In a window made as narrow as it goes, the buttons that do not fit move to a second line.
+            .flex_wrap()
             .items_start()
             .w_full()
             .gap(u(8.0))
@@ -79,7 +103,7 @@ impl Pressa {
             .child(
                 h_flex()
                     .flex_1()
-                    .min_w_0()
+                    .min_w(u(90.0))
                     .h(u(30.0))
                     .gap(u(8.0))
                     .child(skin::text(s::FILES, T_TITLE, TEXT).flex_none())
@@ -112,7 +136,7 @@ impl Pressa {
     fn empty_state(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let files = widgets::pill(
             "first-files",
-            s::ADD_FILES,
+            (Glyph::FilePlus, s::ADD_FILES),
             Kind::Primary,
             15.0,
             true,
@@ -123,7 +147,7 @@ impl Pressa {
         .on_click(cx.listener(|app, _, _, cx| app.pick_files(cx)));
         let folder = widgets::pill(
             "first-folder",
-            s::ADD_FOLDER,
+            (Glyph::FolderPlus, s::ADD_FOLDER),
             Kind::Soft,
             15.0,
             true,

@@ -1,12 +1,12 @@
 //! The controls of this window, with its own measures: buttons, size cards, segments, boxes to tick, lists to choose
 //! from. Colours, text sizes and what the apps of the family share come from `skin.rs`. Icons are drawn with shapes, so
-//! they do not depend on which glyphs a font has.
+//! they do not depend on which glyphs a font has; those beside the words of a button come from `icons.rs`.
 
 use crate::brand::{
     ACCENT, ACCENT_DIM, ACCENT_DIM_HOVER, ACCENT_FILL, ACCENT_FILL_HOVER, ACCENT_TEXT,
 };
 use crate::skin::{
-    self, CARD, DANGER, DANGER_DIM, DANGER_DIM_HOVER, EDGE, FIELD, HOVER, Kind, LINE, MUTED,
+    self, CARD, DANGER, DANGER_DIM, DANGER_DIM_HOVER, EDGE, FIELD, Face, HOVER, Kind, LINE, MUTED,
     ON_ACCENT, T_BODY, T_CAPTION, T_SMALL, TEXT, col, u,
 };
 use gpui_kit::base::Button;
@@ -82,13 +82,14 @@ pub fn tip(text: impl Into<SharedString>) -> impl Fn(&mut Window, &mut App) -> A
 /// A rounded button. `size` is the text size, so the main action can be bigger.
 pub fn pill(
     id: impl Into<ElementId>,
-    text: &'static str,
+    face: impl Into<Face>,
     kind: Kind,
     size: f32,
     enabled: bool,
     window: &mut Window,
     cx: &mut App,
 ) -> Button {
+    let face: Face = face.into();
     let (ink, fill, hover) = match kind {
         Kind::Primary => (ON_ACCENT, col(ACCENT_FILL), ACCENT_FILL_HOVER),
         Kind::Soft => (TEXT, col(FIELD), HOVER),
@@ -99,41 +100,49 @@ pub fn pill(
     // GPUI cuts a part of a pixel off a padding, so the two of them are whole numbers.
     let above = (size * 0.5).round();
     let below = size.ceil() - above;
-    control(id, Role::Button, text, enabled, 995.0, window, cx)
-        .flex_shrink_0()
-        .px(u(size * 0.95 - edge))
-        .pt(u(above - edge))
-        .pb(u(below - edge))
-        .rounded_full()
-        .when(kind == Kind::Danger, |b| {
-            b.border_1().border_color(col(DANGER))
-        })
-        .bg(if enabled { fill } else { fill.opacity(0.45) })
-        .text_size(u(size))
-        .text_color(col(ink).opacity(if enabled { 1.0 } else { 0.5 }))
-        .whitespace_nowrap()
-        .hover(move |s| {
-            let s = s.bg(col(hover));
-            if kind == Kind::Ghost {
-                s.text_color(col(TEXT))
-            } else {
-                s
-            }
-        })
-        .active(move |s| s.bg(col(hover).opacity(0.85)))
-        .child(text)
+    control(
+        id,
+        Role::Button,
+        face.text.clone(),
+        enabled,
+        995.0,
+        window,
+        cx,
+    )
+    .flex_shrink_0()
+    .px(u(size * 0.95 - edge))
+    .pt(u(above - edge))
+    .pb(u(below - edge))
+    .rounded_full()
+    .when(kind == Kind::Danger, |b| {
+        b.border_1().border_color(col(DANGER))
+    })
+    .bg(if enabled { fill } else { fill.opacity(0.45) })
+    .text_size(u(size))
+    .text_color(col(ink).opacity(if enabled { 1.0 } else { 0.5 }))
+    .whitespace_nowrap()
+    .hover(move |s| {
+        let s = s.bg(col(hover));
+        if kind == Kind::Ghost {
+            s.text_color(col(TEXT))
+        } else {
+            s
+        }
+    })
+    .active(move |s| s.bg(col(hover).opacity(0.85)))
+    .child(face.draw(size))
 }
 
 /// A button for the usual size of text.
 pub fn button(
     id: impl Into<ElementId>,
-    text: &'static str,
+    face: impl Into<Face>,
     kind: Kind,
     enabled: bool,
     window: &mut Window,
     cx: &mut App,
 ) -> Button {
-    pill(id, text, kind, T_BODY, enabled, window, cx)
+    pill(id, face, kind, T_BODY, enabled, window, cx)
 }
 
 /// The title of a group of settings.

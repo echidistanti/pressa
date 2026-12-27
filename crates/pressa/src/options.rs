@@ -2,6 +2,7 @@
 
 use crate::app::Pressa;
 use crate::brand::ACCENT_TEXT;
+use crate::icons::Glyph;
 use crate::job;
 use crate::number::{Changed, NumberField};
 use crate::settings::{Settings, Size};
@@ -478,8 +479,15 @@ impl Pressa {
                 app.pick_out_dir(cx);
             }
         }));
-        let choose = widgets::button("choose", s::CHOOSE, Kind::Soft, enabled, window, cx)
-            .on_click(cx.listener(|app, _, _, cx| app.pick_out_dir(cx)));
+        let choose = widgets::button(
+            "choose",
+            (Glyph::FolderPen, s::CHOOSE),
+            Kind::Soft,
+            enabled,
+            window,
+            cx,
+        )
+        .on_click(cx.listener(|app, _, _, cx| app.pick_out_dir(cx)));
         out.push(
             div()
                 .flex()
@@ -587,23 +595,30 @@ impl Pressa {
                 .into_any_element(),
         );
 
-        let reset = widgets::button("reset", s::RESET, Kind::Ghost, enabled, window, cx)
-            .self_start()
-            .mt(u(14.0))
-            .mb(u(14.0))
-            .on_click(cx.listener(|app, _, window, cx| {
-                app.choose(
-                    |set| {
-                        *set = Settings {
-                            zoom: set.zoom,
-                            customize_open: true,
-                            ..Default::default()
-                        };
-                    },
-                    cx,
-                );
-                app.refresh_controls(window, cx);
-            }));
+        let reset = widgets::button(
+            "reset",
+            (Glyph::RotateCcw, s::RESET),
+            Kind::Ghost,
+            enabled,
+            window,
+            cx,
+        )
+        .self_start()
+        .mt(u(14.0))
+        .mb(u(14.0))
+        .on_click(cx.listener(|app, _, window, cx| {
+            app.choose(
+                |set| {
+                    *set = Settings {
+                        zoom: set.zoom,
+                        customize_open: true,
+                        ..Default::default()
+                    };
+                },
+                cx,
+            );
+            app.refresh_controls(window, cx);
+        }));
         out.push(reset.into_any_element());
         out
     }

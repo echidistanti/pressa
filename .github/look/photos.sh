@@ -112,7 +112,7 @@ dbus-launch xfwm4 --compositor=off > /dev/null 2>&1 & wm=$!; sleep 2
 # Closed during a run: it asks, and on "Stop and Close" it leaves by itself with nothing half done beside the comics.
 start "{ $w }" "${four[@]}"
 xdotool keydown ctrl; sleep 0.2; xdotool key Return; sleep 0.2; xdotool keyup ctrl
-sleep 2; xdotool windowquit "$id"; rest; snap ask-close
+sleep 2; wmctrl -i -c "$(printf 0x%x "$id")"; rest; snap ask-close
 xdotool key Tab; sleep 0.3; xdotool key Tab; sleep 0.3; snap ask-close-focus
 xdotool key Return; sleep 0.3; snap closing
 {

@@ -10,6 +10,7 @@ use crate::skin::{
 use crate::strings as s;
 use crate::widgets::{self, tip};
 use cbz_tools_optimizer_core::format_size;
+use gpui_kit::base::SelectableText;
 use gpui_kit::component::{h_flex, scroll::ScrollableElement as _};
 use gpui_kit::prelude::*;
 use gpui_kit::{AnyElement, Context, Div, Window, div, list, relative};
@@ -208,10 +209,25 @@ impl Pressa {
                 let remove = cx.listener(move |app, _, _, cx| app.remove(n, cx));
                 head.child(widgets::close(("remove", n), s::REMOVE, remove, window, cx))
             });
-        let line = skin::text(detail, T_CAPTION, detail_color).w_full();
+        // The reason a file failed is there whole and can be selected, to copy it; the rest is one line, cut if it is long.
+        let line = if failed {
+            div()
+                .text_size(u(T_CAPTION))
+                .text_color(col(detail_color))
+                .w_full()
+                .child(SelectableText::new(("reason", n), detail).in_paint_order())
+                .into_any_element()
+        } else {
+            let whole = detail.clone();
+            let line = skin::text(detail, T_CAPTION, detail_color);
+            skin::whole_on_hover(line, ("detail", n), whole, T_CAPTION)
+                .w_full()
+                .truncate()
+                .into_any_element()
+        };
         let card = widgets::card(None)
             .child(head)
-            .child(if failed { line } else { line.truncate() })
+            .child(line)
             .children(working.map(|part| widgets::bar(part).mt(u(4.0))));
         div().w_full().pb(u(12.0)).child(card).into_any_element()
     }

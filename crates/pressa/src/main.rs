@@ -16,7 +16,7 @@ mod tests;
 mod widgets;
 
 use gpui_kit::prelude::*;
-use gpui_kit::{App, QuitMode, TextRenderingMode};
+use gpui_kit::{App, Decorations, QuitMode, TextRenderingMode, px, size};
 use std::sync::Arc;
 
 pub const MIN_SIZE: [f32; 2] = [820.0, 560.0];
@@ -46,6 +46,12 @@ fn main() {
             .ok()
             .map(|img| Arc::new(img.to_rgba8()));
             gpui_kit::open_window(options, cx, move |window, cx| {
+                // An X11 desktop without a compositor draws the frame itself and no shadow: the room for it is given back.
+                if cfg!(target_os = "linux")
+                    && matches!(window.window_decorations(), Decorations::Server)
+                {
+                    window.resize(size(px(START_SIZE[0]), px(START_SIZE[1])));
+                }
                 cx.new(|cx| app::Pressa::new(set, open, window, cx))
             })
             .detach_and_log_err(cx);

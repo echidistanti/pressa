@@ -79,6 +79,7 @@ pub fn zoom_in_range(zoom: f32) -> f32 {
 /// The shortcuts of the window, with Ctrl, or Cmd on macOS. A text field that has the focus keeps the keys it uses
 /// itself, such as Ctrl+V, because its own bindings are nearer to the focus.
 pub fn bind_keys(cx: &mut App) {
+    use gpui_kit::component::input::{Copy, Cut, Paste};
     macro_rules! key {
         ($keys:literal, $action:expr, $place:expr) => {{
             let keys = if cfg!(target_os = "macos") {
@@ -104,6 +105,11 @@ pub fn bind_keys(cx: &mut App) {
         key!("-", ZoomOut, "Pressa"),
         key!("subtract", ZoomOut, "Pressa"),
         key!("0", ZoomReset, "Pressa"),
+        // The library binds these already, and after them the old ones with Insert and Delete: its menus show whichever
+        // comes last.
+        key!("x", Cut, "Input"),
+        key!("c", Copy, "Input"),
+        key!("v", Paste, "Input"),
     ]);
     crate::number::bind_keys(cx);
     if cfg!(target_os = "macos") {

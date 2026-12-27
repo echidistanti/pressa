@@ -7,7 +7,8 @@ use crate::strings as s;
 use crate::widgets;
 use gpui_kit::component::FocusTrapElement as _;
 use gpui_kit::prelude::*;
-use gpui_kit::{Context, Role, Window, div};
+use gpui_kit::{App, Context, Role, WeakEntity, Window, div};
+use std::path::PathBuf;
 
 impl Pressa {
     pub fn question(
@@ -23,8 +24,13 @@ impl Pressa {
             .on_click(cx.listener(|app, _, window, cx| app.close_question(window, cx)));
         let stop = widgets::button("stop", yes, Kind::Danger, true, window, cx)
             .on_click(cx.listener(|app, _, window, cx| app.stop_from_question(window, cx)));
-        let asked = div()
-            .id("question")
+        // It lies over the whole window, so it takes the files dropped meanwhile in its place: around the box and on it.
+        let take = |me: WeakEntity<Pressa>| {
+            move |files: Vec<PathBuf>, _: &mut Window, cx: &mut App| {
+                me.update(cx, |app, cx| app.add(files, cx)).ok();
+            }
+        };
+        let asked = skin::drop_zone(div().id("question"), take(cx.weak_entity()))
             .role(Role::AlertDialog)
             .aria_label(title)
             .aria_description(body)
@@ -43,12 +49,7 @@ impl Pressa {
             .child(div().flex().gap(u(8.0)).mt(u(20.0)).child(keep).child(stop))
             // The Tab key goes round inside the question.
             .focus_trap("question", &self.question_focus);
-        let behind = div().id("behind-question");
-        let me = cx.weak_entity();
-        // It lies over the whole window, so it takes the files dropped meanwhile in its place.
-        let behind = skin::drop_zone(behind, move |files, _, cx| {
-            me.update(cx, |app, cx| app.add(files, cx)).ok();
-        });
+        let behind = skin::drop_zone(div().id("behind-question"), take(cx.weak_entity()));
         Some(
             behind
                 .absolute()

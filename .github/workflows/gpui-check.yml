@@ -46,7 +46,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y nasm meson ninja-build libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev \
-            libfontconfig-dev libgl1-mesa-dri libegl1 mesa-vulkan-drivers xvfb xdotool imagemagick zip fonts-noto-core \
+            libfontconfig-dev libgl1-mesa-dri libegl1 mesa-vulkan-drivers xvfb xfwm4 dbus-x11 xdotool imagemagick zip fonts-noto-core \
             sway grim wayvnc python3-gi gir1.2-gtk-3.0 dbus pipx
       - run: cargo build --locked -p pressa
       - name: Photograph the window in every state

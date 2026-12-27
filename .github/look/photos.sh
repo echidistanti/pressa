@@ -107,6 +107,8 @@ xdotool mousemove 803 436; sleep 0.3; xdotool click 1; sleep 0.8; snap number-ty
 xdotool type --delay 80 900; sleep 0.5; xdotool key Return; rest; snap number-typed
 stop
 
+# A window manager carries the request to close to the window, as a desktop does.
+dbus-launch xfwm4 --compositor=off > /dev/null 2>&1 & wm=$!; sleep 2
 # Closed during a run: it asks, and on "Stop and Close" it leaves by itself with nothing half done beside the comics.
 start "{ $w }" "${four[@]}"
 xdotool keydown ctrl; sleep 0.2; xdotool key Return; sleep 0.2; xdotool keyup ctrl
@@ -120,6 +122,7 @@ xdotool key Return; sleep 0.3; snap closing
     echo "settings:"; cat "$conf"
 } > "$out/close.txt"
 stop
+kill "$wm"; sleep 1
 rm -f "$comics"/*_new*.cbz
 
 start "{ $w }" "${four[@]}"

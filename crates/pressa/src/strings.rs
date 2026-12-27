@@ -27,7 +27,6 @@ pub const DISMISS: &str = "Dismiss";
 
 pub const EMPTY_TITLE: &str = "Add Comics to Optimize";
 pub const EMPTY_BODY: &str = "ZIP, CBZ, RAR, CBR and EPUB. Pressa writes a new, smaller file; the originals stay as they are.";
-pub const EMPTY_PASTE: &str = "You can also paste file paths with Ctrl+V.";
 #[cfg(not(target_os = "macos"))]
 pub const EMPTY_PASTE_DROP: &str =
     "You can also drop files here, or paste their paths with Ctrl+V.";
@@ -166,6 +165,12 @@ pub fn finished(files: usize, before: &str, after: &str, saved: i64) -> String {
 pub fn ending_example(suffix: &str) -> String {
     format!("Volume 1.cbz becomes Volume 1{suffix}.cbz")
 }
+
+// The menu at the top of the screen on macOS.
+pub const MENU_HIDE: &str = "Hide Pressa";
+pub const MENU_HIDE_OTHERS: &str = "Hide Others";
+pub const MENU_SHOW_ALL: &str = "Show All";
+pub const MENU_QUIT: &str = "Quit Pressa";
 
 /// The right-click menu of the text fields.
 pub const EDIT_MENU: [&str; 3] = ["Cut", "Copy", "Paste"];

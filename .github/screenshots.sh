@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Rifà gli screenshot del README: Pressa su un server X virtuale grande quanto la sua finestra (1060×720), con quattro
-# fumetti finti fatti da ImageMagick. Niente clic: i file arrivano dalla riga di comando e il lavoro parte con
-# Ctrl+Invio. Le immagini finiscono in shots/, da controllare e copiare in docs/.
+# Rifà gli screenshot del README: Pressa in una sessione Wayland vera ma senza schermo (sway), grande quanto la sua
+# finestra (1060×720), con quattro fumetti finti fatti da ImageMagick. Sotto Wayland la finestra disegna da sé cornice
+# e pulsanti, come sul desktop. Niente clic: i file arrivano dalla riga di comando e il lavoro parte con Ctrl+Invio.
+# Le immagini finiscono in shots/, da controllare e copiare in docs/.
 set -euo pipefail
 bin="$PWD/target/release/pressa"
 out="$PWD/shots"
@@ -43,31 +44,42 @@ make_comic "The Paper Moon.cbz" 40
 make_comic "Night Shift Annual.cbz" 44
 ls -l "$comics"
 
-Xvfb :99 -screen 0 1060x720x24 -nolisten tcp &
-export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1
-sleep 2
+export XDG_RUNTIME_DIR; XDG_RUNTIME_DIR="$(mktemp -d)"; chmod 700 "$XDG_RUNTIME_DIR"
+export LIBGL_ALWAYS_SOFTWARE=1
+cat > "$XDG_RUNTIME_DIR/sway.conf" <<'CONF'
+output HEADLESS-1 resolution 1060x720 position 0 0
+xwayland disable
+for_window [app_id="pressa"] floating enable, border csd, move absolute position 0 0
+CONF
+unset DISPLAY WAYLAND_DISPLAY
+WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman \
+    dbus-run-session sway -c "$XDG_RUNTIME_DIR/sway.conf" &
+sleep 3
+export WAYLAND_DISPLAY; WAYLAND_DISPLAY="$(cd "$XDG_RUNTIME_DIR" && ls -d wayland-? | head -1)"
+# wayvnc dà alla sessione una tastiera e un puntatore, che vncdo muove.
+wayvnc 127.0.0.1 5900 &
+sleep 1
 
-# Prima di ogni scatto il puntatore va in un angolo vuoto, così niente resta evidenziato.
-shot() { xdotool mousemove 690 300; sleep "${2:-1.5}"; import -window root "$out/$1.png"; }
+keys() { vncdo -s 127.0.0.1::5900 pause 0.5 "$@" pause 0.3; }
+# Prima di ogni scatto il puntatore va in un angolo vuoto, così niente resta evidenziato; grim non lo disegna.
+shot() { vncdo -s 127.0.0.1::5900 move 690 300; sleep "${2:-1.5}"; grim "$out/$1.png"; }
 
 "$bin" "$comics/Harbor Lights 01.cbz" "$comics/Harbor Lights 02.cbz" "$comics/The Paper Moon.cbz" \
     "$comics/Night Shift Annual.cbz" &
-sleep 20
+sleep 12
 pgrep -x pressa > /dev/null || { echo "Pressa non è partita" >&2; exit 1; }
-# Senza un window manager nessuno dà il fuoco alla finestra, e i tasti non arriverebbero.
-xdotool search --sync --name '^Pressa$' windowfocus --sync
 shot ready
 
-# Ctrl+Invio avvia il lavoro; Ctrl tenuto a parte, altrimenti i tasti arrivano tutti insieme e la finestra non li vede.
-xdotool keydown ctrl sleep 0.2 key Return sleep 0.2 keyup ctrl
+# Ctrl tenuto a parte, altrimenti i tasti arrivano tutti insieme e la finestra non li vede.
+keys keydown ctrl pause 0.2 key enter pause 0.2 keyup ctrl
 # Tre scatti a metà lavoro, per scegliere quello con un file finito, uno in corso e gli altri in attesa.
 shot working-a 3
 shot working-b 3
 shot working-c 3
 # Esc durante il lavoro chiede prima di fermarlo; un secondo Esc tiene il lavoro.
-xdotool key Escape
+keys key esc
 shot ask-stop 1
-xdotool key Escape
+keys key esc
 shot kept 1
 
 # Finito quando ci sono i quattro file nuovi: Pressa scrive su un file nascosto e gli dà il nome solo alla fine.

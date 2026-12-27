@@ -24,13 +24,30 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Install build tools
-        run: sudo apt-get update && sudo apt-get install -y nasm meson ninja-build zsync
+        # The second line is what the window is linked with; the third starts it on a virtual display further down.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nasm meson ninja-build zsync \
+            libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libfontconfig-dev \
+            xvfb libgl1-mesa-dri libegl1
       - name: Test
         run: cargo test --locked -p pressa -p cbz-tools-optimizer-core -p cbz-tools-optimizer-cli
       - name: Build
         run: cargo build --release --locked -p pressa
       - name: Pack the AppImage
         run: packaging/linux/build-appimage.sh "0.0.0-ci" target/release/pressa dist
+      - name: Start it
+        # The program is still running after 10 seconds if its window came up. The first line says which libraries it
+        # expects to find on the system.
+        run: |
+          objdump -p target/release/pressa | grep NEEDED
+          Xvfb :99 -screen 0 1280x800x24 -nolisten tcp &
+          sleep 2
+          DISPLAY=:99 APPIMAGE_EXTRACT_AND_RUN=1 dist/*.AppImage &
+          pid=$!
+          sleep 10
+          kill -0 "$pid"
+          kill "$pid"
       - uses: actions/upload-artifact@v4
         with:
           name: pressa-linux-x86_64
@@ -48,6 +65,26 @@ jobs:
         run: .\scripts\windows-dav1d.ps1
       - name: Build
         run: cargo build --release --locked -p pressa
+      - name: Start it
+        # The program is still running after 15 seconds if its window came up; a picture of the screen is kept.
+        shell: pwsh
+        run: |
+          $p = Start-Process target\release\pressa.exe -PassThru
+          Start-Sleep 15
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $picture = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($screen.Location, [System.Drawing.Point]::Empty, $screen.Size)
+          $picture.Save("$env:RUNNER_TEMP\window.png")
+          if ($p.HasExited) { throw "pressa.exe closed by itself, code $($p.ExitCode)" }
+          Stop-Process $p
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-screenshot
+          path: ${{ runner.temp }}/window.png
+          retention-days: 7
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: pressa-windows-x64

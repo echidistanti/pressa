@@ -70,7 +70,7 @@ Pressa is not code signed, so Windows SmartScreen may ask you to confirm: *More 
 **macOS without the *Open Anyway* step.** A file downloaded with `curl` in Terminal is not marked as coming from the internet, so macOS opens the app without asking. Put the version you want in `v` (it is in the release title) and run:
 
 ```sh
-v=0.4.0
+v=0.5.0
 curl -LO "https://github.com/echidistanti/pressa/releases/download/v$v/pressa-$v-macos-arm64.zip"
 ditto -x -k "pressa-$v-macos-arm64.zip" /Applications
 ```
@@ -119,9 +119,9 @@ The settings are one file: `%APPDATA%\pressa\settings.json` on Windows, `~/.conf
 
 ## What I have tested
 
-The engine is the one of the releases up to 0.4.0. The window was rewritten after 0.4.0, from egui to GPUI, and this version of it has been tried only on GitHub's machines, without a screen: *nobody has used it on a real desktop yet*.
+The engine is the one of the releases up to 0.4.0. The window was rewritten in 0.5.0, from egui to GPUI, and what follows was done with the new one by scripts on GitHub's machines, without a screen.
 
-- **Linux:** the automated tests, which also drive the window with keys and clicks; the window under a virtual X display, compared picture by picture with the one of 0.4.0 (adding files, all the settings, optimizing four made-up comics, a damaged file failing with its reason, the question before stopping, the zoom); and in a Wayland session (sway), where two files are dragged onto it from another program. GNOME, KDE and COSMIC have not been tried. The AppImage is started on every push.
+- **Linux:** the automated tests, which also drive the window with keys and clicks; the window under a virtual X display, compared picture by picture with the one of 0.4.0 (adding files, all the settings, optimizing four made-up comics, a damaged file failing with its reason, the question before stopping, the zoom); and in a Wayland session (sway), where two files are dragged onto it from another program. The AppImage is started on every push.
 - **Windows:** built and started by GitHub Actions on every push. *Not yet tried on a real machine.*
 - **macOS:** built, tested and started by GitHub Actions on Apple Silicon on every push. *Not yet tried on a real Mac.*
 
@@ -143,8 +143,8 @@ cargo run -p pressa                                   # debug build, with the sy
 cargo test -p pressa -p cbz-tools-optimizer-core
 SYSTEM_DEPS_DAV1D_BUILD_INTERNAL=always SYSTEM_DEPS_DAV1D_LINK=static \
   cargo build --release -p pressa                     # as the releases are built
-packaging/linux/build-appimage.sh 0.4.0                # → dist/pressa-0.4.0-linux-x86_64.AppImage
-packaging/macos/build-app.sh 0.4.0                     # on macOS → dist/pressa-0.4.0-macos-arm64.zip
+packaging/linux/build-appimage.sh 0.5.0                # → dist/pressa-0.5.0-linux-x86_64.AppImage
+packaging/macos/build-app.sh 0.5.0                     # on macOS → dist/pressa-0.5.0-macos-arm64.zip
 cargo run -p cbz-tools-optimizer-cli -- --help         # the command-line tool
 ```
 

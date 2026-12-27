@@ -128,6 +128,7 @@ The engine is the one of the releases up to 0.4.0. The window was rewritten afte
 ## Troubleshooting
 
 - **The window does not open (Linux).** It needs a working Vulkan or OpenGL driver: on most systems that is Mesa (`mesa-vulkan-drivers` on Ubuntu and Fedora). Start Pressa from a terminal to read what is missing.
+- **The window stays black (Linux).** Seen on a machine without a graphics card, with the software Vulkan driver of Ubuntu 22.04 (Mesa 23.2). Start Pressa with OpenGL instead: `VK_DRIVER_FILES=/none pressa-….AppImage`.
 - **macOS says Pressa cannot be opened, or that Apple could not verify it.** Pressa has no Apple developer signature: use *Open Anyway* as described in [Install](#install), or download it with `curl`. If macOS says the app is damaged instead, the zip was unpacked by something that dropped its signature: unpack it with the Finder, or run `xattr -dr com.apple.quarantine /Applications/Pressa.app`.
 - **A file fails.** Its row says why, in the engine's words. Damaged archives, and archives that are not really what their extension says, are the usual cause.
 - **The AppImage does not start.** Install `libfuse2` (`libfuse2t64` on Ubuntu 24.04), or run it with `--appimage-extract-and-run`. If the file dialogs never open, install your desktop's `xdg-desktop-portal`.

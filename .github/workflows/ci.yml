@@ -29,7 +29,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y nasm meson ninja-build zsync \
             libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libfontconfig-dev \
-            xvfb libgl1-mesa-dri libegl1 mesa-vulkan-drivers
+            xvfb libgl1-mesa-dri libegl1
       - name: Test
         run: cargo test --locked -p pressa -p cbz-tools-optimizer-core -p cbz-tools-optimizer-cli
       - name: Build
@@ -47,7 +47,7 @@ jobs:
           pid=$!
           sleep 10
           kill -0 "$pid"
-          pkill -x pressa
+          kill "$pid"
       - uses: actions/upload-artifact@v4
         with:
           name: pressa-linux-x86_64

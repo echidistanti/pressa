@@ -1,6 +1,7 @@
 //! The bar at the bottom: what is happening on the left, the one action on the right.
 
 use crate::app::Pressa;
+use crate::icons::Glyph;
 use crate::job::{Item, Run, State};
 use crate::skin::{self, DANGER, Kind, LINE, PANEL, T_BODY, TEXT, col, u};
 use crate::strings as s;
@@ -18,18 +19,18 @@ impl Pressa {
     ) -> impl IntoElement + use<> {
         let running = self.running();
         let stopping = self.run.as_ref().is_some_and(Run::stopping);
-        let (label, kind, about, enabled) = if running {
+        let (face, kind, about, enabled) = if running {
             let label = if stopping { s::STOPPING } else { s::STOP };
-            (label, Kind::Soft, s::STOP_TIP, !stopping)
+            ((Glyph::Square, label), Kind::Soft, s::STOP_TIP, !stopping)
         } else {
             (
-                s::OPTIMIZE,
+                (Glyph::Shrink, s::OPTIMIZE),
                 Kind::Primary,
                 s::OPTIMIZE_TIP,
                 self.can_optimize(),
             )
         };
-        let action = widgets::pill("action", label, kind, 15.0, enabled, window, cx)
+        let action = widgets::pill("action", face, kind, 15.0, enabled, window, cx)
             .when(enabled, |b| b.tooltip(tip(about)))
             .on_click(cx.listener(move |app, _, window, cx| {
                 if running {

@@ -4,6 +4,7 @@ mod app;
 mod bar;
 mod brand;
 mod files;
+mod icons;
 mod job;
 mod number;
 mod options;
@@ -26,7 +27,7 @@ fn main() {
     // Files and folders given on the command line, as when the system opens them with this program.
     let open: Vec<std::path::PathBuf> = std::env::args_os().skip(1).map(Into::into).collect();
     gpui_kit::application()
-        .with_assets(gpui_kit::assets::Assets)
+        .with_assets(icons::AppAssets)
         .with_quit_mode(QuitMode::LastWindowClosed)
         .run(move |cx: &mut App| {
             gpui_kit::init(cx);

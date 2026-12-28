@@ -91,20 +91,39 @@ jobs:
           path: target/release/pressa.exe
           retention-days: 7
 
-  # Apple Silicon. dav1d is built from its own sources and linked in, as on Linux; Meson and Ninja come from Homebrew.
-  # The app is packed and started, and a screenshot of its window is kept with the zip for a week.
+  # Apple Silicon. dav1d is built from its own sources and linked in, as on Linux; Meson and Ninja come from uv.
+  # The app is packed and started, with no screenshot: it would show the screen of whoever is using the Mac.
   macos:
-    # macos-15 rather than macos-latest, as in the release: another queue, after days with no machine free in that one.
-    runs-on: macos-15
+    # The Mac mini at home. Never for a pull request from a fork: it would run a stranger's code there.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: [self-hosted, macOS, ARM64]
     env:
       SYSTEM_DEPS_DAV1D_BUILD_INTERNAL: always
       SYSTEM_DEPS_DAV1D_LINK: static
     steps:
       - uses: actions/checkout@v4
+      - name: The Rust of this Mac, and a home of its own for the run
+        # What the tests and the app write must not reach the settings of who uses this Mac.
+        run: |
+          mkdir -p "$RUNNER_TEMP/home"
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          {
+            echo "CARGO_HOME=$HOME/.cargo"
+            echo "RUSTUP_HOME=$HOME/.rustup"
+            echo "TOOLS=$HOME/.local/bin"
+            echo "UV_TOOL_DIR=$HOME/.local/share/uv/tools"
+            echo "UV_TOOL_BIN_DIR=$HOME/.local/bin"
+            echo "UV_PYTHON_INSTALL_DIR=$HOME/.local/share/uv/python"
+            echo "HOME=$RUNNER_TEMP/home"
+          } >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - name: Install build tools
-        run: brew install meson ninja
+      - name: Build tools
+        # In the user's own folders, as in the release: CMake for libjpeg-turbo, the others for dav1d.
+        run: |
+          export PATH="$TOOLS:$PATH"
+          command -v uv > /dev/null || curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 UV_INSTALL_DIR="$TOOLS" sh
+          for tool in cmake meson ninja pkgconf; do uv tool install --quiet "$tool"; done
+          echo "$TOOLS" >> "$GITHUB_PATH"
       - name: Test
         run: cargo test --locked -p pressa -p cbz-tools-optimizer-core -p cbz-tools-optimizer-cli
       - name: Build
@@ -119,7 +138,6 @@ jobs:
           "$RUNNER_TEMP/app/Pressa.app/Contents/MacOS/pressa" &
           pid=$!
           sleep 15
-          screencapture -x "$RUNNER_TEMP/window.png" || true
           kill -0 "$pid"
           kill "$pid"
       - uses: actions/upload-artifact@v4
@@ -127,10 +145,3 @@ jobs:
           name: pressa-macos-arm64
           path: dist/*.zip
           retention-days: 7
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: macos-screenshot
-          path: ${{ runner.temp }}/window.png
-          retention-days: 7
-          if-no-files-found: ignore

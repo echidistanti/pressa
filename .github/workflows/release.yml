@@ -6,7 +6,6 @@ name: Release
 # machines are often all busy, so the draft does not wait for the Mac: that job attaches its zip once the draft
 # exists, even after it is published. If it is cancelled for lack of a machine, "Re-run failed jobs" builds it again,
 # or a new run with "only_macos" builds the Mac zip alone from the tag of a release already published and attaches it.
-# The Mac job runs on the Mac mini at home, registered as a self-hosted runner, so it needs it on and logged in.
 # The draft is published by hand, after trying the files, and the
 # tag is made on the built commit then. No tag trigger: publishing would start a second build that rewrites the
 # files just published. The notes come from .github/release-notes.md.
@@ -99,9 +98,7 @@ jobs:
     needs: draft
     # After the draft, or alone with only_macos, when the other jobs are skipped.
     if: ${{ !cancelled() && (inputs.only_macos || needs.draft.result == 'success') }}
-    # The Mac mini at home, registered as a runner of this repository: GitHub's own Apple Silicon machines went days
-    # without one free. It is reached only by this job, which only someone with write access can start.
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: macos-latest
     env:
       SYSTEM_DEPS_DAV1D_BUILD_INTERNAL: always
       SYSTEM_DEPS_DAV1D_LINK: static
@@ -111,16 +108,11 @@ jobs:
           # A release already published keeps the files built from its tag.
           ref: ${{ inputs.only_macos && inputs.tag || github.sha }}
       - name: Build tools
-        # Installed once, in the user's own folders and with no administrator rights: rustup for Rust, uv for CMake
-        # (libjpeg-turbo), Meson, Ninja and pkg-config (dav1d). The Xcode command line tools are the only thing the
-        # Mac must already have.
+        # uv for CMake (libjpeg-turbo), Meson, Ninja and pkg-config (dav1d).
         run: |
-          export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
-          command -v rustup > /dev/null ||
-            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          export PATH="$HOME/.local/bin:$PATH"
           command -v uv > /dev/null || curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh
           for tool in cmake meson ninja pkgconf; do uv tool install --quiet "$tool"; done
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - uses: dtolnay/rust-toolchain@stable
       - name: Build

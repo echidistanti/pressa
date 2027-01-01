@@ -255,7 +255,10 @@ fn tab_goes_through_the_files_then_the_settings_then_the_action(cx: &mut TestApp
         (48.0..=648.0).contains(&bottom),
         "the settings scroll to what Tab reaches, not to {bottom}"
     );
-    assert_eq!(stage.next(), s::OPTIMIZE);
+    for name in s::LOOKS {
+        assert_eq!(stage.next(), name);
+    }
+    stage.tab_to(s::OPTIMIZE);
     assert_eq!(stage.next(), s::ADD_FILES, "and round again");
 }
 
@@ -418,7 +421,11 @@ fn the_look_is_chosen_with_the_keyboard_and_a_reset_leaves_it(cx: &mut TestAppCo
     stage.press("enter");
     assert_eq!(stage.ask(|app| app.set.mode), Mode::Light);
     assert!(!crate::skin::is_dark());
-    stage.tab_to("Green");
+    // Past "Dark", the sixth of the colours.
+    stage.tab_to("Dark");
+    for _ in 0..6 {
+        stage.press("tab");
+    }
     stage.press("enter");
     assert_eq!(stage.ask(|app| app.set.accent), Accent::Green);
     stage.tab_to(s::RESET);

@@ -88,6 +88,12 @@ pub const ANIMATED: &str = "Animated Pages";
 pub const ANIM_KEEP_SMALLER: &str = "Keep the original when it's smaller";
 pub const ANIM_KEYFRAMES: &str = "Add regular keyframes (faster to skip through)";
 pub const RESET: &str = "Reset to Defaults";
+pub const LOOK: &str = "Appearance";
+pub const LOOKS: [&str; 3] = ["System", "Light", "Dark"];
+pub const TINT: &str = "Color";
+pub const TINTS: [&str; 7] = [
+    "Teal", "Blue", "Violet", "Magenta", "Red", "Green", "Graphite",
+];
 
 pub const OPTIMIZE: &str = "Optimize";
 #[cfg(not(target_os = "macos"))]

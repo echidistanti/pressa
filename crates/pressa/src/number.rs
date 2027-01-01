@@ -2,7 +2,7 @@
 //! down arrows step it. What is typed counts at once, held inside the range.
 
 use crate::brand::ACCENT_TEXT;
-use crate::skin::{self, EDGE, FIELD, HOVER, MUTED, T_BODY, TEXT, col, u};
+use crate::skin::{self, EDGE, HOVER, MUTED, T_BODY, TEXT, WRITE, col, u};
 use crate::widgets;
 use gpui_kit::component::input::{Escape, Input, InputEvent, InputState};
 use gpui_kit::prelude::*;
@@ -215,7 +215,7 @@ impl Render for NumberField {
                 .rounded(u(9.0))
                 .border_1()
                 .border_color(col(ACCENT_TEXT))
-                .bg(col(FIELD))
+                .bg(col(WRITE))
                 // As wide as what is typed: the text is laid out here unseen, and the field lies over it.
                 .child(skin::text(typed, T_BODY, TEXT).invisible())
                 .child(
@@ -252,7 +252,7 @@ impl Render for NumberField {
         .rounded(u(9.0))
         .border_1()
         .border_color(col(if here { ACCENT_TEXT } else { EDGE }))
-        .bg(col(FIELD))
+        .bg(col(WRITE))
         .whitespace_nowrap()
         .hover(|s| s.bg(col(HOVER)).border_color(col(MUTED)))
         .when(self.enabled, |b| {

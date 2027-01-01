@@ -140,6 +140,8 @@ impl Pressa {
         cx: &mut Context<Self>,
     ) -> Pressa {
         let (tx, rx) = channel();
+        cx.observe_window_appearance(window, |app: &mut Self, _, cx| app.dress(cx))
+            .detach();
         let mut app = Pressa {
             saved: set.clone(),
             save_soon: None,
@@ -489,12 +491,18 @@ impl Pressa {
         }
     }
 
+    /// Puts the colours and the size on: after a choice, or when the system changes its appearance.
+    pub fn dress(&self, cx: &mut Context<Self>) {
+        skin::apply(self.set.mode, self.set.accent, self.set.zoom, cx);
+        cx.notify();
+    }
+
     fn zoom_to(&mut self, zoom: f32, cx: &mut Context<Self>) {
         // Steps of 10%, without the crumbs that adding tenths leaves.
         let zoom = zoom_in_range((zoom * 10.0).round() / 10.0);
         if zoom != self.set.zoom {
             self.set.zoom = zoom;
-            skin::apply(zoom, cx);
+            self.dress(cx);
             self.rows.remeasure();
             self.changed(cx);
         }

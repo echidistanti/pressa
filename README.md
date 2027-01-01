@@ -22,12 +22,12 @@ For Windows, Linux and macOS. Written in Rust, a fork of <a href="https://github
 
 ### Download
 
-| | Pressa 0.5.1 |
+| | Pressa 0.6.0 |
 | --- | --- |
-| **Windows, installer (recommended)** | [pressa-0.5.1-windows-x64-setup.exe](https://github.com/echidistanti/pressa/releases/download/v0.5.1/pressa-0.5.1-windows-x64-setup.exe) |
-| **Windows, portable** | [pressa-0.5.1-windows-x64.7z](https://github.com/echidistanti/pressa/releases/download/v0.5.1/pressa-0.5.1-windows-x64.7z) |
-| **Linux, AppImage** | [pressa-0.5.1-linux-x86_64.AppImage](https://github.com/echidistanti/pressa/releases/download/v0.5.1/pressa-0.5.1-linux-x86_64.AppImage) |
-| **macOS, Apple Silicon** | [pressa-0.5.1-macos-arm64.zip](https://github.com/echidistanti/pressa/releases/download/v0.5.1/pressa-0.5.1-macos-arm64.zip) |
+| **Windows, installer (recommended)** | [pressa-0.6.0-windows-x64-setup.exe](https://github.com/echidistanti/pressa/releases/download/v0.6.0/pressa-0.6.0-windows-x64-setup.exe) |
+| **Windows, portable** | [pressa-0.6.0-windows-x64.7z](https://github.com/echidistanti/pressa/releases/download/v0.6.0/pressa-0.6.0-windows-x64.7z) |
+| **Linux, AppImage** | [pressa-0.6.0-linux-x86_64.AppImage](https://github.com/echidistanti/pressa/releases/download/v0.6.0/pressa-0.6.0-linux-x86_64.AppImage) |
+| **macOS, Apple Silicon** | [pressa-0.6.0-macos-arm64.zip](https://github.com/echidistanti/pressa/releases/download/v0.6.0/pressa-0.6.0-macos-arm64.zip) |
 
 [All releases](https://github.com/echidistanti/pressa/releases) · [What each file does](#install) · [Requirements](#requirements) · [Which format](#which-format)
 
@@ -102,7 +102,7 @@ On macOS the first start is refused: open *System Settings → Privacy & Securit
 A file downloaded with `curl` is not marked as coming from the internet, so macOS opens the app without the *Open Anyway* step. Paste this in the Terminal:
 
 ```sh
-v=0.5.1
+v=0.6.0
 curl -fLO "https://github.com/echidistanti/pressa/releases/download/v$v/pressa-$v-macos-arm64.zip"
 ditto -x -k "pressa-$v-macos-arm64.zip" /Applications
 ```

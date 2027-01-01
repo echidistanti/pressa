@@ -175,8 +175,8 @@ cargo run -p pressa                                   # debug build, with the sy
 cargo test -p pressa -p cbz-tools-optimizer-core
 SYSTEM_DEPS_DAV1D_BUILD_INTERNAL=always SYSTEM_DEPS_DAV1D_LINK=static \
   cargo build --release -p pressa                     # as the releases are built
-packaging/linux/build-appimage.sh 0.5.1                # → dist/pressa-0.5.1-linux-x86_64.AppImage
-packaging/macos/build-app.sh 0.5.1                     # on macOS → dist/pressa-0.5.1-macos-arm64.zip
+packaging/linux/build-appimage.sh 0.6.0                # → dist/pressa-0.6.0-linux-x86_64.AppImage
+packaging/macos/build-app.sh 0.6.0                     # on macOS → dist/pressa-0.6.0-macos-arm64.zip
 cargo run -p cbz-tools-optimizer-cli -- --help         # the command-line tool
 ```
 

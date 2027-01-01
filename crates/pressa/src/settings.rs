@@ -1,5 +1,6 @@
 //! What the window remembers between runs, and how it becomes the core's `OptimizeConfig`.
 
+use crate::look::{Accent, Mode};
 use crate::strings as s;
 use cbz_tools_optimizer_core::{
     AnimatedWebpEncoding, AnimatedWebpKeyframePolicy, AnimatedWebpOptions,
@@ -99,6 +100,9 @@ pub struct Settings {
     pub customize_open: bool,
     /// How large the interface is; changed with Ctrl+plus and Ctrl+minus.
     pub zoom: f32,
+    /// Light, dark or as the system, and the accent colour.
+    pub mode: Mode,
+    pub accent: Accent,
 }
 
 /// The defaults are the core's own (`OptimizeConfig::default`): iPad, JPEG at 85, "_new", skip existing files.
@@ -122,6 +126,8 @@ impl Default for Settings {
             threads: c.threads,
             customize_open: false,
             zoom: 1.0,
+            mode: Mode::default(),
+            accent: Accent::default(),
         }
     }
 }
@@ -341,5 +347,6 @@ mod tests {
             (set.size, set.quality, set.suffix.as_str()),
             (Size::Kindle, 70, "_new")
         );
+        assert_eq!((set.mode, set.accent), (Mode::System, Accent::Blue));
     }
 }

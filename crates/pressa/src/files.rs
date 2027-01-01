@@ -5,8 +5,8 @@ use crate::brand::ACCENT_TEXT;
 use crate::icons::Glyph;
 use crate::job::{Item, State};
 use crate::skin::{
-    self, BG, DANGER, Kind, MUTED, SUCCESS, T_BODY, T_CAPTION, T_HEADING, T_TITLE, TEXT, WARN, col,
-    u,
+    self, BG, DANGER, Ink, Kind, MUTED, SUCCESS, T_BODY, T_CAPTION, T_HEADING, T_TITLE, TEXT, WARN,
+    col, u,
 };
 use crate::strings as s;
 use crate::widgets::{self, tip};
@@ -258,7 +258,7 @@ impl Pressa {
 }
 
 /// What stands at the right of a file's name, and its colour.
-fn status(item: &Item, running: bool) -> (String, u32) {
+fn status(item: &Item, running: bool) -> (String, Ink) {
     match &item.state {
         State::Waiting if running => (s::WAITING.to_owned(), MUTED),
         State::Waiting => (format_size(item.bytes), MUTED),
@@ -284,7 +284,7 @@ fn status(item: &Item, running: bool) -> (String, u32) {
 }
 
 /// The line under a file's name, and its colour.
-fn detail(item: &Item) -> (String, u32) {
+fn detail(item: &Item) -> (String, Ink) {
     match &item.state {
         State::Done {
             before,

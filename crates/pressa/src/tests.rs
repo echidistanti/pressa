@@ -3,6 +3,7 @@
 
 use crate::app::{self, Confirm, Pressa};
 use crate::job::{Run, State};
+use crate::look::{Accent, Mode};
 use crate::settings::{Settings, Size};
 use crate::strings as s;
 use cbz_tools_optimizer_core::OutputFormat;
@@ -28,7 +29,7 @@ impl<'a> Stage<'a> {
     fn new(cx: &'a mut TestAppContext, set: Settings, files: Vec<PathBuf>) -> Stage<'a> {
         cx.update(|cx| {
             gpui_kit::init(cx);
-            crate::skin::apply(1.0, cx);
+            crate::skin::apply(Mode::Dark, Accent::default(), 1.0, cx);
             app::bind_keys(cx);
         });
         let mut app = None;
@@ -403,4 +404,27 @@ fn finished_files_leave_the_list_together(cx: &mut TestAppContext) {
     let left = stage.ask(|app| app.items[0].path.clone());
     assert!(left.ends_with("c.cbz"));
     assert!(stage.ask(|app| app.can_optimize()));
+}
+
+#[gpui_kit::test]
+fn the_look_is_chosen_with_the_keyboard_and_a_reset_leaves_it(cx: &mut TestAppContext) {
+    let set = Settings {
+        customize_open: true,
+        mode: Mode::Dark,
+        ..Default::default()
+    };
+    let mut stage = Stage::new(cx, set, Vec::new());
+    stage.tab_to("Light");
+    stage.press("enter");
+    assert_eq!(stage.ask(|app| app.set.mode), Mode::Light);
+    assert!(!crate::skin::is_dark());
+    stage.tab_to("Green");
+    stage.press("enter");
+    assert_eq!(stage.ask(|app| app.set.accent), Accent::Green);
+    stage.tab_to(s::RESET);
+    stage.press("enter");
+    assert_eq!(
+        stage.ask(|app| (app.set.mode, app.set.accent)),
+        (Mode::Light, Accent::Green)
+    );
 }

@@ -4,9 +4,12 @@ use crate::app::Pressa;
 use crate::brand::ACCENT_TEXT;
 use crate::icons::Glyph;
 use crate::job;
+use crate::look::Mode;
 use crate::number::{Changed, NumberField};
 use crate::settings::{Settings, Size};
-use crate::skin::{self, EDGE, FIELD, HOVER, Kind, LINE, PANEL, T_BODY, T_CAPTION, TEXT, col, u};
+use crate::skin::{
+    self, EDGE, FIELD, HOVER, Kind, LINE, PANEL, T_BODY, T_CAPTION, TEXT, WRITE, col, u,
+};
 use crate::strings as s;
 use crate::widgets::{self, section, tip};
 use cbz_tools_optimizer_core::{
@@ -611,6 +614,8 @@ impl Pressa {
                 |set| {
                     *set = Settings {
                         zoom: set.zoom,
+                        mode: set.mode,
+                        accent: set.accent,
                         customize_open: true,
                         ..Default::default()
                     };
@@ -620,6 +625,38 @@ impl Pressa {
             app.refresh_controls(window, cx);
         }));
         out.push(reset.into_any_element());
+
+        // How the window looks, which no run depends on: a reset leaves it, and it can be changed at any time.
+        out.push(section(s::LOOK).into_any_element());
+        let me = cx.weak_entity();
+        let looks = widgets::segmented(
+            "look",
+            &s::LOOKS,
+            Mode::ALL.iter().position(|m| *m == set.mode).unwrap_or(0),
+            true,
+            move |n, _, cx| {
+                me.update(cx, |app, cx| {
+                    app.set.mode = Mode::ALL[n];
+                    app.dress(cx);
+                    app.changed(cx);
+                })
+                .ok();
+            },
+            window,
+            cx,
+        );
+        out.push(looks.mt(u(4.0)).into_any_element());
+        out.push(section(s::TINT).mt(u(12.0)).into_any_element());
+        let me = cx.weak_entity();
+        let tints = skin::swatches("tint", s::TINTS, set.accent, move |accent, _, cx| {
+            me.update(cx, |app, cx| {
+                app.set.accent = accent;
+                app.dress(cx);
+                app.changed(cx);
+            })
+            .ok();
+        });
+        out.push(tints.mb(u(14.0)).into_any_element());
         out
     }
 
@@ -651,7 +688,7 @@ impl Pressa {
             .rounded(u(9.0))
             .border_1()
             .border_color(col(if typing { ACCENT_TEXT } else { EDGE }))
-            .bg(col(FIELD))
+            .bg(col(WRITE))
             .child(Styled::h(input, u(28.0)))
     }
 

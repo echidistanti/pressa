@@ -6,8 +6,8 @@ use crate::brand::{
     ACCENT, ACCENT_DIM, ACCENT_DIM_HOVER, ACCENT_FILL, ACCENT_FILL_HOVER, ACCENT_TEXT,
 };
 use crate::skin::{
-    self, CARD, DANGER, DANGER_DIM, DANGER_DIM_HOVER, EDGE, FIELD, Face, HOVER, Kind, LINE, MUTED,
-    ON_ACCENT, T_BODY, T_CAPTION, T_SMALL, TEXT, col, u,
+    self, CARD, DANGER, DANGER_DIM, DANGER_DIM_HOVER, EDGE, FIELD, Face, HOVER, Ink, Kind, LINE,
+    MUTED, ON_ACCENT, T_BODY, T_CAPTION, T_SMALL, TEXT, col, u,
 };
 use gpui_kit::base::Button;
 use gpui_kit::component::{
@@ -151,7 +151,7 @@ pub fn section(title: &'static str) -> Div {
 }
 
 /// A rounded box for one block of the window; `edge` draws its outline.
-pub fn card(edge: Option<u32>) -> Div {
+pub fn card(edge: Option<Ink>) -> Div {
     v_flex()
         .w_full()
         .gap(u(6.0))

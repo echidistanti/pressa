@@ -6,6 +6,7 @@ mod brand;
 mod files;
 mod icons;
 mod job;
+mod look;
 mod number;
 mod options;
 mod question;
@@ -33,7 +34,7 @@ fn main() {
             gpui_kit::init(cx);
             let mut set = settings::Settings::load();
             set.zoom = app::zoom_in_range(set.zoom);
-            skin::apply(set.zoom, cx);
+            skin::apply(set.mode, set.accent, set.zoom, cx);
             skin::use_system_font(cx);
             // Grey edges on the letters, not coloured ones, as this window has always had.
             cx.set_text_rendering_mode(TextRenderingMode::Grayscale);

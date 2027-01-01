@@ -59,7 +59,7 @@ impl Pressa {
                 .flex()
                 .items_center()
                 .justify_center()
-                .bg(col(0x000000).opacity(0.39))
+                .bg(skin::shade(0.39))
                 .on_click(cx.listener(|app, _, window, cx| app.close_question(window, cx)))
                 .child(asked),
         )

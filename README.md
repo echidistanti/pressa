@@ -64,6 +64,7 @@ How much smaller depends on the scans. The original project reports a whole libr
 - **Writes** JPEG or WebP at the quality you choose, WebP lossless, AVIF, PNG, or keeps each page's own format. Animated GIF and WebP pages become animated WebP, timing kept.
 - **Works on a list.** Add files, whole folders with their subfolders (files an earlier run wrote there are left out), files dropped on the window, or paths pasted from a file manager. Each row shows its pages as they are done, then the size before and after. Stop at any moment, or close the window (Pressa asks first): finished files stay, unfinished ones are cleaned up and stay in the list for the next run.
 - **Leaves the originals alone.** The new file gets an ending (`_new` by default) or goes to a folder you choose. If a file with that name exists, Pressa skips it, replaces it or keeps both, as you prefer, and it refuses any setting that would write over an original.
+- **Light or dark**, as the system or as you choose, with seven accent colors, at the end of *Customize*.
 - **Remembers** your settings. The rest (resize filter, processor cores, animated pages) waits under *Customize*.
 
 ## Why a fork
@@ -150,7 +151,7 @@ The sizes are boxes a page must fit inside, width × height, as in the original 
 
 ## Design
 
-The window follows Apple's Human Interface Guidelines on usability, adapted to a cross-platform app: text no smaller than 12 points, controls at least 28 points tall, readable text at a contrast of 4.5:1 or more, a visible focus ring and a shortcut for every main action, every custom control named for screen readers, errors shown next to the file they concern, and no animation when Windows, macOS or GNOME is set to reduce motion. The dark theme and the title bar are those of Camallo and Stiva; on macOS the system's own window buttons sit on that bar.
+The window follows Apple's Human Interface Guidelines on usability, adapted to a cross-platform app: text no smaller than 12 points, controls at least 28 points tall, readable text at a contrast of 4.5:1 or more, a visible focus ring and a shortcut for every main action, every custom control named for screen readers, errors shown next to the file they concern, and no animation when Windows, macOS or GNOME is set to reduce motion. The two themes and the title bar are those of Stiva and RenameBot; on macOS the system's own window buttons sit on that bar.
 
 ## Workspace layout
 

@@ -12,7 +12,7 @@ export HOME=/home/user XDG_CONFIG_HOME=/home/user/.config XDG_DATA_HOME=/home/us
 comics="$HOME/Comics"
 mkdir -p "$comics" "$XDG_CONFIG_HOME/pressa" "$XDG_DATA_HOME"
 # WebP con perdita a qualità 85, il resto come al primo avvio.
-printf '{ "format": "WebpLossy", "quality": 85 }\n' > "$XDG_CONFIG_HOME/pressa/settings.json"
+printf '{ "format": "WebpLossy", "quality": 85, "mode": "dark" }\n' > "$XDG_CONFIG_HOME/pressa/settings.json"
 # Pressa usa il font che fontconfig dà per "sans-serif": Noto Sans, come su Fedora, invece del DejaVu di Ubuntu.
 mkdir -p "$XDG_CONFIG_HOME/fontconfig"
 cat > "$XDG_CONFIG_HOME/fontconfig/fonts.conf" <<'XML'
@@ -89,4 +89,18 @@ for _ in $(seq 1 120); do
 done
 ls -la "$comics"
 shot done 3
-pkill -x pressa || true
+pkill -x pressa && sleep 2 || true
+
+# L'aspetto chiaro, con il colore di casa e con un altro, e le scelte in fondo a Customize.
+light() { # nome, colore
+    printf '{ "format": "WebpLossy", "mode": "light", "accent": "%s", "customize_open": true }\n' "$2" \
+        > "$XDG_CONFIG_HOME/pressa/settings.json"
+    "$bin" "$comics/Harbor Lights 01.cbz" "$comics/The Paper Moon.cbz" &
+    sleep 8
+    shot "$1"
+    for _ in $(seq 1 12); do vncdo -s 127.0.0.1::5900 move 900 400 pause 0.1 click 5 click 5; done
+    shot "$1-end"
+    pkill -x pressa && sleep 2 || true
+}
+light light blue
+light light-green green

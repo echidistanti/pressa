@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { ref: 1e902c5, path: old, fetch-depth: 0 }
+        with: { ref: 1e902c5dae33b3f70d2197eb5a2645c6335ab2d3, path: old, fetch-depth: 0 }
       - uses: actions/checkout@v4
         with: { repository: cbz-tools/cbz-tools-optimizer, ref: v0.3.4, path: new }
       - uses: dtolnay/rust-toolchain@stable

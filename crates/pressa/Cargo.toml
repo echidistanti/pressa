@@ -1,19 +1,20 @@
 [package]
 name = "pressa"
-version = "0.6.0"
+version = "0.7.0"
 edition = "2024"
 description = "Shrinks comic archives (CBZ, CBR, ZIP, RAR, EPUB) for e-readers and tablets. A desktop app on top of cbz-tools-optimizer."
 license = "MIT"
 repository = "https://github.com/echidistanti/pressa"
 
 [dependencies]
-cbz-tools-optimizer-core = { path = "../core", features = ["rar"] }
+# The engine, by cbz-tools, at a fixed release: a newer one comes in by changing the tag.
+cbz-tools-optimizer-core = { git = "https://github.com/cbz-tools/cbz-tools-optimizer", tag = "v0.3.4", features = ["rar"] }
 dirs = "7.0.0"
 gpui-kit = "1.1.0"
-image.workspace = true
+image = { version = "0.25", default-features = false, features = ["png"] }
 rfd = "0.18.0"
-serde.workspace = true
-serde_json.workspace = true
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
 
 [dev-dependencies]
 gpui-kit = { version = "1.1.0", features = ["test-support"] }

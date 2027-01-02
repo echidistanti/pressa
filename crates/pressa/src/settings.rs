@@ -4,8 +4,8 @@ use crate::look::{Accent, Mode};
 use crate::strings as s;
 use cbz_tools_optimizer_core::{
     AnimatedWebpEncoding, AnimatedWebpKeyframePolicy, AnimatedWebpOptions,
-    AnimatedWebpOutputPolicy, AnimatedWebpResizeFilter, LogMode, OptimizeConfig, OutputFormat,
-    OverwriteMode, ResizeFilter, SizePreset,
+    AnimatedWebpOutputPolicy, AnimatedWebpResizeFilter, CompressionMode, LogMode, OptimizeConfig,
+    OutputFormat, OverwriteMode, ResizeFilter, SizePreset,
     archive::{ArchiveKind, archive_kind},
 };
 use serde::{Deserialize, Serialize};
@@ -79,13 +79,40 @@ impl Size {
     }
 }
 
+/// What the pages are written as: a format of the core together with its compression. The names are those the settings
+/// files have always had, so `Webp` is the lossless one.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub enum Format {
+    Jpeg,
+    WebpLossy,
+    Webp,
+    Avif,
+    Png,
+    Original,
+}
+
+impl Format {
+    /// The compression is always said, except for Keep: the core's default is the one of the source page, which would
+    /// turn a PNG page into a lossless JPEG that most readers can't open.
+    fn to_core(self) -> (OutputFormat, CompressionMode) {
+        match self {
+            Format::Jpeg => (OutputFormat::Jpeg, CompressionMode::Lossy),
+            Format::WebpLossy => (OutputFormat::Webp, CompressionMode::Lossy),
+            Format::Webp => (OutputFormat::Webp, CompressionMode::Lossless),
+            Format::Avif => (OutputFormat::Avif, CompressionMode::Lossy),
+            Format::Png => (OutputFormat::Png, CompressionMode::Lossless),
+            Format::Original => (OutputFormat::Original, CompressionMode::Default),
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     pub size: Size,
     pub custom_width: u32,
     pub custom_height: u32,
-    pub format: OutputFormat,
+    pub format: Format,
     pub quality: u8,
     pub filter: ResizeFilter,
     pub anim_filter: AnimatedWebpResizeFilter,
@@ -105,7 +132,8 @@ pub struct Settings {
     pub accent: Accent,
 }
 
-/// The defaults are the core's own (`OptimizeConfig::default`): iPad, JPEG at 85, "_new", skip existing files.
+/// The defaults are the core's own (`OptimizeConfig::default`): iPad, quality 85, "_new", skip existing files. Only the
+/// format is Pressa's: JPEG, which every reader opens.
 impl Default for Settings {
     fn default() -> Self {
         let c = OptimizeConfig::default();
@@ -114,7 +142,7 @@ impl Default for Settings {
             size: Size::Ipad,
             custom_width: c.max_width,
             custom_height: c.max_height,
-            format: c.output_format,
+            format: Format::Jpeg,
             quality: c.jpeg_quality,
             filter: c.resize_filter,
             anim_filter: a.resize_filter,
@@ -158,8 +186,8 @@ impl Settings {
 
     /// Whether the quality value changes static pages; it always sets the quality of animated ones.
     pub fn quality_applies(&self) -> bool {
-        matches!(self.format, OutputFormat::Jpeg | OutputFormat::WebpLossy)
-            || (self.format == OutputFormat::Original && self.size != Size::Original)
+        matches!(self.format, Format::Jpeg | Format::WebpLossy | Format::Avif)
+            || (self.format == Format::Original && self.size != Size::Original)
     }
 
     /// What stops a run, said so that it can be fixed. The same checks as the original GUI, plus the one that
@@ -205,6 +233,7 @@ impl Settings {
     }
 
     pub fn to_config(&self) -> OptimizeConfig {
+        let (output_format, compression) = self.format.to_core();
         OptimizeConfig {
             preset: self.size.preset(),
             max_width: self.custom_width,
@@ -213,7 +242,8 @@ impl Settings {
             output_dir: self.out_dir.clone(),
             output_suffix: self.suffix.clone(),
             threads: self.threads,
-            output_format: self.format.clone(),
+            output_format,
+            compression,
             convert_only: self.size == Size::Original,
             resize_filter: self.filter,
             animated_webp: AnimatedWebpOptions {
@@ -274,27 +304,56 @@ mod tests {
             (d.jpeg_quality, d.output_suffix.as_str(), d.threads)
         );
         assert_eq!(
-            (c.output_format, c.overwrite_mode, c.convert_only),
-            (d.output_format, d.overwrite_mode, false)
+            (c.overwrite_mode, c.convert_only),
+            (d.overwrite_mode, false)
         );
+    }
+
+    #[test]
+    fn starts_with_lossy_jpeg() {
+        let c = Settings::default().to_config();
+        assert_eq!(
+            (c.output_format, c.compression),
+            (OutputFormat::Jpeg, CompressionMode::Lossy)
+        );
+    }
+
+    #[test]
+    fn a_png_page_becomes_a_jpeg_every_reader_opens() {
+        let page = image::RgbImage::from_fn(64, 96, |x, y| image::Rgb([x as u8, y as u8, 90]));
+        let mut png = std::io::Cursor::new(Vec::new());
+        page.write_to(&mut png, image::ImageFormat::Png).unwrap();
+        let (jpeg, ext) = cbz_tools_optimizer_core::resize::resize_image_bytes(
+            png.get_ref(),
+            "page.png",
+            &Settings::default().to_config(),
+        )
+        .unwrap();
+        assert_eq!(ext, ".jpg");
+        // The frame header says how the page is coded: C0 to C2 are lossy, C3 is lossless.
+        let mut at = 2;
+        while !(0xC0..=0xC3).contains(&jpeg[at + 1]) {
+            at += 2 + usize::from(u16::from_be_bytes([jpeg[at + 2], jpeg[at + 3]]));
+        }
+        assert_ne!(jpeg[at + 1], 0xC3, "lossless JPEG");
     }
 
     #[test]
     fn quality_sets_lossy_webp_too() {
         let set = Settings {
-            format: OutputFormat::WebpLossy,
+            format: Format::WebpLossy,
             quality: 70,
             ..Default::default()
         };
         assert!(set.quality_applies());
         let c = set.to_config();
         assert_eq!(
-            (c.output_format, c.jpeg_quality),
-            (OutputFormat::WebpLossy, 70)
+            (c.output_format, c.compression, c.jpeg_quality),
+            (OutputFormat::Webp, CompressionMode::Lossy, 70)
         );
         assert!(
             !Settings {
-                format: OutputFormat::Webp,
+                format: Format::Webp,
                 ..Default::default()
             }
             .quality_applies()
@@ -308,7 +367,7 @@ mod tests {
             ..Default::default()
         };
         assert!(set.to_config().convert_only);
-        assert!(!set.quality_applies() || set.format != OutputFormat::Original);
+        assert!(!set.quality_applies() || set.format != Format::Original);
     }
 
     #[test]
@@ -348,5 +407,11 @@ mod tests {
             (Size::Kindle, 70, "_new")
         );
         assert_eq!((set.mode, set.accent), (Mode::System, Accent::Blue));
+        // As written up to 0.6.0, when the format was the engine's own type.
+        for (name, format) in [("WebpLossy", Format::WebpLossy), ("Webp", Format::Webp)] {
+            let text = format!(r#"{{"size":"Kindle","format":"{name}"}}"#);
+            let set: Settings = serde_json::from_str(&text).unwrap();
+            assert_eq!((set.size, set.format), (Size::Kindle, format));
+        }
     }
 }

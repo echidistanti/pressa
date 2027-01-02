@@ -66,7 +66,6 @@ pub const QUALITY_HELP: &str =
     "Higher keeps more detail and makes larger files. 85 is a good start.";
 pub const QUALITY_OFF_WEBP: &str = "WebP pages are lossless, so there is no quality to set.";
 pub const QUALITY_OFF_PNG: &str = "PNG pages are lossless, so there is no quality to set.";
-pub const QUALITY_OFF_AVIF: &str = "AVIF pages use a fixed quality.";
 pub const QUALITY_OFF_KEEP: &str = "With Original size and Keep, pages are copied as they are.";
 
 pub const CUSTOMIZE: &str = "Customize";

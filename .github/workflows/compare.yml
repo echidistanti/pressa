@@ -1,0 +1,28 @@
+name: Compare engines
+# Temporary: removed before merging.
+on:
+  pull_request:
+    paths: [.github/compare/**, .github/workflows/compare.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    env:
+      SYSTEM_DEPS_DAV1D_BUILD_INTERNAL: always
+      SYSTEM_DEPS_DAV1D_LINK: static
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: 1e902c5dae33b3f70d2197eb5a2645c6335ab2d3, path: old, fetch-depth: 0 }
+      - uses: actions/checkout@v4
+        with: { repository: cbz-tools/cbz-tools-optimizer, ref: v0.3.4, path: new }
+      - uses: dtolnay/rust-toolchain@stable
+      - run: sudo apt-get update && sudo apt-get install -y nasm meson ninja-build
+      - run: cd old && cargo build --release --locked -p cbz-tools-optimizer-cli
+      - run: cd new && cargo build --release --locked -p cbz-tools-optimizer-cli
+      - run: pip install --break-system-packages "pillow>=11.3" numpy
+      - run: |
+          set -o pipefail
+          nproc
+          python3 .github/compare/compare.py "$PWD/old/target/release/cbz-opt-core" "$PWD/new/target/release/cbz-opt-core" | tee -a "$GITHUB_STEP_SUMMARY"

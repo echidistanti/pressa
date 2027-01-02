@@ -1,17 +1,6 @@
 [workspace]
-members = [
-    "crates/core",
-    "crates/cli",
-    "crates/pressa",
-]
+members = ["crates/pressa"]
 resolver = "2"
-
-[workspace.package]
-version = "0.3.2"
-edition = "2021"
-authors = ["cbz-tools"]
-license = "MIT"
-repository = "https://github.com/cbz-tools/cbz-tools-optimizer"
 
 # Apply release optimizations to dependencies even in dev builds (critical for image processing speed)
 [profile.dev.package."*"]
@@ -20,39 +9,5 @@ opt-level = 3
 # Enable LTO for release builds for further speed gains
 [profile.release]
 lto = "thin"
-# Pressa: drop debug symbols from the shipped program (61 MB → a third of it).
+# Drop debug symbols from the shipped program (61 MB → a third of it).
 strip = true
-
-[workspace.dependencies]
-# Image processing
-image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "avif", "avif-native", "bmp", "tiff"] }
-fast_image_resize = { version = "6.1.0", features = ["image"] }
-turbojpeg = { version = "=1.5.1", default-features = false, features = ["cmake", "require-simd"] }
-# Keep static and animated WebP on the same upstream libwebp build.
-libwebp-sys = { version = "=0.14.4", default-features = false }
-# AVIF output through SVT-AV1. AVIF input remains image + dav1d.
-avif-serialize = "0.8.8"
-avif-parse = "2.1"
-ravif = { version = "0.13", default-features = false }
-shiguredo_svt_av1 = "2026.1.0"
-# Shared codec for animated WebP, published on crates.io.
-webp-anim = "=0.1.2"
-# GIF input is decoded to RGBA and encoded by webp-anim; no GIF quantizer is used.
-zengif = { version = "=0.7.3", default-features = false, features = ["std"] }
-# Parallelism
-rayon = "1.10"
-# ZIP
-zip = { version = "2.2", default-features = false, features = ["deflate-flate2", "flate2"] }
-# Select zip's portable Deflate backend explicitly without enabling its unused Zopfli encoder.
-flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
-quick-xml = "0.39.2"
-# RAR input (pure Rust backend; enabled by the CLI and GUI crates)
-rars = { version = "=0.13.2", default-features = false, features = ["encryption", "cjk-names"] }
-# Error handling
-anyhow = "1.0"
-# Serialization (config persistence)
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
-# Logging
-log = "0.4"
-env_logger = "0.11"

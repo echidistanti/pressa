@@ -6,15 +6,13 @@ use crate::icons::Glyph;
 use crate::job;
 use crate::look::Mode;
 use crate::number::{Changed, NumberField};
-use crate::settings::{Settings, Size};
+use crate::settings::{Format, Settings, Size};
 use crate::skin::{
     self, EDGE, FIELD, HOVER, Kind, LINE, PANEL, T_BODY, T_CAPTION, TEXT, WRITE, col, u,
 };
 use crate::strings as s;
 use crate::widgets::{self, section, tip};
-use cbz_tools_optimizer_core::{
-    AnimatedWebpResizeFilter, OutputFormat, OverwriteMode, ResizeFilter,
-};
+use cbz_tools_optimizer_core::{AnimatedWebpResizeFilter, OverwriteMode, ResizeFilter};
 use gpui_kit::base::{Slider, SliderIndicator, SliderTrack};
 use gpui_kit::component::{
     input::{Copy, Cut, Input, InputEvent, InputState, Paste},
@@ -267,17 +265,14 @@ impl Pressa {
 
         out.push(section(s::FORMAT).mt(u(16.0)).into_any_element());
         // WebP is one segment: lossy, unless the Lossless box under it is ticked.
-        const FORMATS: [OutputFormat; 5] = [
-            OutputFormat::Jpeg,
-            OutputFormat::WebpLossy,
-            OutputFormat::Avif,
-            OutputFormat::Png,
-            OutputFormat::Original,
+        const FORMATS: [Format; 5] = [
+            Format::Jpeg,
+            Format::WebpLossy,
+            Format::Avif,
+            Format::Png,
+            Format::Original,
         ];
-        let webp = matches!(
-            self.set.format,
-            OutputFormat::Webp | OutputFormat::WebpLossy
-        );
+        let webp = matches!(self.set.format, Format::Webp | Format::WebpLossy);
         let chosen = if webp {
             1
         } else {
@@ -295,7 +290,7 @@ impl Pressa {
             move |n, _, cx| {
                 if n != chosen {
                     me.update(cx, |app, cx| {
-                        app.choose(|set| set.format = FORMATS[n].clone(), cx);
+                        app.choose(|set| set.format = FORMATS[n], cx);
                     })
                     .ok();
                 }
@@ -305,14 +300,14 @@ impl Pressa {
         );
         out.push(segments.mt(u(4.0)).into_any_element());
         if webp {
-            let lossless = self.set.format == OutputFormat::Webp;
+            let lossless = self.set.format == Format::Webp;
             let tick = widgets::check("lossless", s::WEBP_LOSSLESS, lossless, enabled, window, cx);
             out.push(
                 tick.on_click(cx.listener(move |app, _, _, cx| {
                     let format = if lossless {
-                        OutputFormat::WebpLossy
+                        Format::WebpLossy
                     } else {
-                        OutputFormat::Webp
+                        Format::Webp
                     };
                     app.choose(|set| set.format = format, cx);
                 }))
@@ -320,12 +315,12 @@ impl Pressa {
             );
         }
         let about = match self.set.format {
-            OutputFormat::Jpeg => s::FORMAT_JPEG,
-            OutputFormat::Webp => s::FORMAT_WEBP,
-            OutputFormat::WebpLossy => s::FORMAT_WEBP_LOSSY,
-            OutputFormat::Avif => s::FORMAT_AVIF,
-            OutputFormat::Png => s::FORMAT_PNG,
-            OutputFormat::Original => s::FORMAT_ORIGINAL,
+            Format::Jpeg => s::FORMAT_JPEG,
+            Format::Webp => s::FORMAT_WEBP,
+            Format::WebpLossy => s::FORMAT_WEBP_LOSSY,
+            Format::Avif => s::FORMAT_AVIF,
+            Format::Png => s::FORMAT_PNG,
+            Format::Original => s::FORMAT_ORIGINAL,
         };
         out.push(skin::muted(about).mt(u(2.0)).into_any_element());
         out
@@ -342,9 +337,8 @@ impl Pressa {
             s::QUALITY_HELP
         } else {
             match self.set.format {
-                OutputFormat::Webp => s::QUALITY_OFF_WEBP,
-                OutputFormat::Png => s::QUALITY_OFF_PNG,
-                OutputFormat::Avif => s::QUALITY_OFF_AVIF,
+                Format::Webp => s::QUALITY_OFF_WEBP,
+                Format::Png => s::QUALITY_OFF_PNG,
                 _ => s::QUALITY_OFF_KEEP,
             }
         };

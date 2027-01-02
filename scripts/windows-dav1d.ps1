@@ -1,6 +1,7 @@
 # Installs dav1d as a static library with the dynamic C runtime (vcpkg triplet x64-windows-static-md), and points
 # pkg-config at it, so dav1d-sys links it into pressa.exe and no dav1d.dll has to travel with the program.
-# Adapted from the original project's release workflow, which used the DLL build.
+# Adapted from the original project's release workflow, which used the DLL build. It also makes sure of NASM, which
+# libaom (the AVIF encoder) is assembled with.
 $ErrorActionPreference = "Stop"
 $triplet = "x64-windows-static-md"
 C:\vcpkg\vcpkg.exe install "dav1d:$triplet"
@@ -26,3 +27,8 @@ New-Item -ItemType Directory -Force -Path $dir | Out-Null
 Add-Content $env:GITHUB_ENV "PKG_CONFIG_PATH=$($dir.Replace('\', '/'))"
 Add-Content $env:GITHUB_ENV "PKG_CONFIG=$pkgConfig"
 Add-Content $env:GITHUB_ENV "SYSTEM_DEPS_DAV1D_LINK=static"
+
+if (!(Get-Command nasm -ErrorAction SilentlyContinue)) {
+  if (!(Test-Path "C:\Program Files\NASM\nasm.exe")) { choco install nasm --no-progress -y }
+  Add-Content $env:GITHUB_PATH "C:\Program Files\NASM"
+}

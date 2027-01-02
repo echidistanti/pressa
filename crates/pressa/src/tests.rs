@@ -4,9 +4,8 @@
 use crate::app::{self, Confirm, Pressa};
 use crate::job::{Run, State};
 use crate::look::{Accent, Mode};
-use crate::settings::{Settings, Size};
+use crate::settings::{Format, Settings, Size};
 use crate::strings as s;
-use cbz_tools_optimizer_core::OutputFormat;
 use gpui_kit::base::Root;
 use gpui_kit::prelude::*;
 use gpui_kit::test::{ElementSnapshot, TestQueryExt as _, TestWindowExt as _};
@@ -182,7 +181,7 @@ fn is_control(e: &ElementSnapshot) -> bool {
 fn every_control_has_a_name_for_a_screen_reader(cx: &mut TestAppContext) {
     let set = Settings {
         size: Size::Custom,
-        format: OutputFormat::WebpLossy,
+        format: Format::WebpLossy,
         customize_open: true,
         ..Default::default()
     };
@@ -364,17 +363,11 @@ fn the_settings_answer_to_clicks_and_keys(cx: &mut TestAppContext) {
     stage.click(("size", 3usize));
     assert_eq!(stage.ask(|app| app.set.size), Size::Kindle);
     stage.click(("format", 1usize));
-    assert_eq!(
-        stage.ask(|app| app.set.format.clone()),
-        OutputFormat::WebpLossy
-    );
+    assert_eq!(stage.ask(|app| app.set.format), Format::WebpLossy);
     stage.click("lossless");
-    assert_eq!(stage.ask(|app| app.set.format.clone()), OutputFormat::Webp);
+    assert_eq!(stage.ask(|app| app.set.format), Format::Webp);
     stage.click("lossless");
-    assert_eq!(
-        stage.ask(|app| app.set.format.clone()),
-        OutputFormat::WebpLossy
-    );
+    assert_eq!(stage.ask(|app| app.set.format), Format::WebpLossy);
 
     let slider = stage.tab_to(s::QUALITY);
     assert_eq!(slider.role(), Some(Role::Slider));
